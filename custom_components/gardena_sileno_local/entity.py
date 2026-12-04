@@ -27,14 +27,14 @@ class GardenaEntity(CoordinatorEntity[GardenaCoordinator]):
     # mower, instead of showing a stale "Mowing". Counters keep their value.
     _requires_mower_online = False
 
-    def __init__(self, coordinator: GardenaCoordinator, device_id: str, key: str) -> None:
+    def __init__(self, coordinator: GardenaCoordinator, key: str) -> None:
         super().__init__(coordinator)
-        self.device_id = device_id
-        self._attr_unique_id = f"{device_id}_{key}"
+        self.device_id = coordinator.mower_id
+        self._attr_unique_id = f"{self.device_id}_{key}"
         data = self.device_data
         model_number = get_value(data, "device/0/model_number")
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, device_id)},
+            identifiers={(DOMAIN, self.device_id)},
             manufacturer="GARDENA",
             name="GARDENA SILENO",
             model=MODEL_NAME,
@@ -46,8 +46,7 @@ class GardenaEntity(CoordinatorEntity[GardenaCoordinator]):
 
     @property
     def device_data(self) -> dict[str, Any]:
-        device = (self.coordinator.data or {}).get(self.device_id)
-        return device["data"] if device else {}
+        return self.coordinator.data or {}
 
     def lb(self, resource: str) -> Any:
         return lb_value(self.device_data, resource)
@@ -62,11 +61,11 @@ class GardenaEntity(CoordinatorEntity[GardenaCoordinator]):
 
         While the mower is online, winter mode changes nothing.
         """
-        return self.device_id in self.coordinator.winter and not self.mower_online
+        return self.coordinator.winter is not None and not self.mower_online
 
     @property
     def available(self) -> bool:
-        if self.device_id not in (self.coordinator.data or {}):
+        if self.coordinator.data is None:
             return False
         if self.winter_storage:
             return True

@@ -24,8 +24,6 @@ from .const import (
 )
 from .decode import (
     MAX_ZONES,
-    ZONE_AUTO,
-    is_mower,
     mower_activity,
     start_zone_distance,
 )
@@ -45,11 +43,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: GardenaConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
-        GardenaMower(coordinator, device_id)
-        for device_id, device in coordinator.data.items()
-        if is_mower(device["data"])
-    )
+    async_add_entities([GardenaMower(coordinator)])
     platform = entity_platform.async_get_current_platform()
     platform.async_register_entity_service(
         "start_mowing_for",
@@ -77,8 +71,8 @@ class GardenaMower(GardenaEntity, LawnMowerEntity):
     _attr_supported_features = LawnMowerEntityFeature.START_MOWING | LawnMowerEntityFeature.DOCK
     _requires_mower_online = True
 
-    def __init__(self, coordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id, "mower")
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "mower")
 
     @property
     def activity(self) -> LawnMowerActivity | None:
@@ -92,8 +86,7 @@ class GardenaMower(GardenaEntity, LawnMowerEntity):
         minutes = self.coordinator.config_entry.options.get(
             CONF_START_MINUTES, DEFAULT_START_MINUTES
         )
-        zone = self.coordinator.start_zone.get(self.device_id, ZONE_AUTO)
-        await self.mower_start(minutes * 60, self._zone_to_distance(zone))
+        await self.mower_start(minutes * 60, self._zone_to_distance(self.coordinator.start_zone))
 
     async def async_start_mowing_for(
         self, duration: int, zone: int | None = None, distance: int | None = None

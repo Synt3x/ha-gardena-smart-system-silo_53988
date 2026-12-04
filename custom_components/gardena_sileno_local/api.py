@@ -28,7 +28,7 @@ import aiohttp
 _LOGGER = logging.getLogger(__name__)
 
 # Gen-1 mowers live in lemonbeatd (gen 2 would be lwm2mserver).
-SERVICES = ("lemonbeatd",)
+SERVICE = "lemonbeatd"
 DEFAULT_PORT = 8443
 REQUEST_TIMEOUT = 20
 WEB_TIMEOUT = 10
@@ -184,33 +184,15 @@ class GardenaLocalClient:
         await self._closed.wait()
 
     async def discover(self) -> dict[str, dict[str, Any]]:
-        """Read all devices with full state from every service."""
-        results = await asyncio.gather(
-            *(self._request("read", service, "devices") for service in SERVICES),
-            return_exceptions=True,
-        )
-        found: dict[str, dict[str, Any]] = {}
-        for service, result in zip(SERVICES, results):
-            if isinstance(result, BaseException):
-                _LOGGER.debug("Discovery on %s failed: %s", service, result)
-                # Keep what we knew about this service's devices.
-                found.update(
-                    {
-                        device_id: device
-                        for device_id, device in self.devices.items()
-                        if device["service"] == service
-                    }
-                )
-                continue
-            for device_id, objects in (result.get("payload") or {}).items():
-                if device_id.startswith("_") or not isinstance(objects, dict):
-                    continue
-                found[device_id] = {"service": service, "data": objects}
-        if all(isinstance(r, BaseException) for r in results):
-            raise CannotConnect(f"Discovery failed: {results[0]}")
-        self.devices = found
+        """Read all devices with their full state. On failure the old state is kept."""
+        reply = await self._request("read", SERVICE, "devices")
+        self.devices = {
+            device_id: {"service": SERVICE, "data": objects}
+            for device_id, objects in (reply.get("payload") or {}).items()
+            if not device_id.startswith("_") and isinstance(objects, dict)
+        }
         self._notify()
-        return found
+        return self.devices
 
     async def write(self, device_id: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         device = self.devices.get(device_id)

@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GardenaConfigEntry
-from .decode import Position, decode_position, is_mower, lb_value
+from .decode import Position, decode_position, lb_value
 from .entity import GardenaEntity
 
 
@@ -17,11 +17,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: GardenaConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
-        GardenaPosition(coordinator, device_id)
-        for device_id, device in coordinator.data.items()
-        if is_mower(device["data"])
-    )
+    async_add_entities([GardenaPosition(coordinator)])
 
 
 class GardenaPosition(GardenaEntity, TrackerEntity):
@@ -29,8 +25,8 @@ class GardenaPosition(GardenaEntity, TrackerEntity):
 
     _attr_translation_key = "position"
 
-    def __init__(self, coordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id, "position")
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "position")
         self._last: Position | None = None
 
     def _position(self) -> Position | None:

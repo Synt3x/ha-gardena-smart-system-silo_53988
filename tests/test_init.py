@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import copy
 from datetime import timedelta
 
 import pytest
@@ -17,6 +18,7 @@ from custom_components.gardena_sileno_local.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
+from .const import MOWER_ID
 from .test_winter import BATTERY, MOWER, settle, setup, states, tried_again
 
 
@@ -167,3 +169,10 @@ async def test_continuous_position_waits_for_the_gateway(hass, gateway, entry, m
     gateway.up = True
     await settle(hass, lambda: hass.states.get(MOWER).state == "mowing")
     assert gateway.writes[-1] == ("lemonbeat/0/position_timer", {"vi": 3600})
+
+
+async def test_only_the_entrys_own_mower(hass, gateway, entry):
+    """Another mower on the same gateway gets no entities in this entry."""
+    gateway.mowers["fedcba9876543210"] = copy.deepcopy(gateway.mowers[MOWER_ID])
+    await setup(hass, entry)
+    assert [s.entity_id for s in hass.states.async_all("lawn_mower")] == [MOWER]

@@ -7,6 +7,10 @@
   refuses other SILENO models, and an existing setup for one shows why. Two mowers
   on one gateway no longer get separate device names.
 
+**Changed**
+- An integration entry covers exactly the mower it was set up for. Another mower
+  or device on the same gateway gets no entities and isn't in the diagnostics.
+
 **Fixed**
 - **Start zone**: two zones with the same name and distance showed as one choice,
   and the second could not be picked. They now show their zone number too.

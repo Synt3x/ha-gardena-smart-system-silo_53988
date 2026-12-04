@@ -11,8 +11,8 @@ from homeassistant.core import HomeAssistant
 
 from . import GardenaConfigEntry
 
-# Device IDs are replaced by device_0, device_1 ... below. The position is the
-# owner's home location.
+# Only the mower's own state is included, without its device ID or the
+# gateway's other devices. The position is the owner's home location.
 TO_REDACT = {CONF_PASSWORD, CONF_HOST, "serial_number", "position", "local_bd_address"}
 
 
@@ -37,17 +37,10 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: GardenaConfigEntry
 ) -> dict[str, Any]:
     coordinator = entry.runtime_data
-    devices = {
-        f"device_{index}": {
-            "service": device["service"],
-            "winter_mode": device_id in coordinator.winter,
-            "data": device["data"],
-        }
-        for index, (device_id, device) in enumerate((coordinator.data or {}).items())
-    }
     return {
         "entry": async_redact_data(dict(entry.data), TO_REDACT),
         "options": dict(entry.options),
         "connected": coordinator.client.connected,
-        "devices": _with_hex(async_redact_data(devices, TO_REDACT)),
+        "winter_mode": coordinator.winter is not None,
+        "mower": _with_hex(async_redact_data(coordinator.data or {}, TO_REDACT)),
     }

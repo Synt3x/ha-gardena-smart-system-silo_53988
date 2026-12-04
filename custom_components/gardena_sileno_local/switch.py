@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import GardenaConfigEntry
-from .decode import is_mower, mower_activity
+from .decode import mower_activity
 from .entity import GardenaEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,12 +32,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: GardenaConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    entities: list[SwitchEntity] = []
-    for device_id, device in coordinator.data.items():
-        if not is_mower(device["data"]):
-            continue
-        entities += [WinterMode(coordinator, device_id), ContinuousPosition(coordinator, device_id)]
-    async_add_entities(entities)
+    async_add_entities([WinterMode(coordinator), ContinuousPosition(coordinator)])
 
 
 class WinterMode(GardenaEntity, SwitchEntity):
@@ -50,23 +45,23 @@ class WinterMode(GardenaEntity, SwitchEntity):
     _attr_translation_key = "winter_mode"
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id, "winter_mode")
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "winter_mode")
 
     @property
     def available(self) -> bool:
         """Can be turned on after the mower or gateway was unplugged, too."""
-        return self.device_id in (self.coordinator.data or {})
+        return self.coordinator.data is not None
 
     @property
     def is_on(self) -> bool:
-        return self.device_id in self.coordinator.winter
+        return self.coordinator.winter is not None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.coordinator.async_set_winter(self.device_id, True)
+        await self.coordinator.async_set_winter(True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_set_winter(self.device_id, False)
+        await self.coordinator.async_set_winter(False)
 
 
 class ContinuousPosition(GardenaEntity, SwitchEntity, RestoreEntity):
@@ -82,8 +77,8 @@ class ContinuousPosition(GardenaEntity, SwitchEntity, RestoreEntity):
     _attr_translation_key = "continuous_position"
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id, "continuous_position")
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "continuous_position")
         self._attr_is_on = True
         self._armed_at: float | None = None
 

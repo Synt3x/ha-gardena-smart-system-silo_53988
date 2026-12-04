@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.exceptions import ServiceValidationError
+
+from .const import MOWER_ID
 
 MOWER = "lawn_mower.gardena_sileno"
 STATUS = "sensor.gardena_sileno_status"
@@ -192,3 +195,19 @@ async def test_storage_removed_with_entry(hass, gateway, entry, hass_storage):
     assert key in hass_storage
     await hass.config_entries.async_remove(entry.entry_id)
     assert key not in hass_storage
+
+
+async def test_winter_mode_saved_by_0_5_0_still_loads(hass, gateway, entry, hass_storage):
+    """The file format on disk is unchanged: {device id: device}."""
+    saved = {"service": "lemonbeatd", "data": copy.deepcopy(gateway.mowers[MOWER_ID])}
+    saved["data"]["connection_status"]["0"]["online"] = {"ts": 2, "vb": False}
+    hass_storage[f"gardena_sileno_local.{entry.entry_id}.winter"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"gardena_sileno_local.{entry.entry_id}.winter",
+        "data": {MOWER_ID: saved},
+    }
+    gateway.up = False
+    await setup(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert_stored(hass)

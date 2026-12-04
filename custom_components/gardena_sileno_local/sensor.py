@@ -33,7 +33,6 @@ from .decode import (
     error_key,
     get_value,
     hexdump,
-    is_mower,
     last_contact_ts,
     lb_value,
     local_naive_from_epoch,
@@ -386,12 +385,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: GardenaConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
-        GardenaSensor(coordinator, device_id, description)
-        for device_id, device in coordinator.data.items()
-        if is_mower(device["data"])
-        for description in SENSORS
-    )
+    async_add_entities(GardenaSensor(coordinator, description) for description in SENSORS)
 
 
 class GardenaSensor(GardenaEntity, SensorEntity):
@@ -399,8 +393,8 @@ class GardenaSensor(GardenaEntity, SensorEntity):
     # Bulky or static attributes are not written to the recorder history.
     _unrecorded_attributes = frozenset({"entries", "areas", "note", *RAW_FIELDS})
 
-    def __init__(self, coordinator, device_id: str, description: GardenaSensorDescription) -> None:
-        super().__init__(coordinator, device_id, description.key)
+    def __init__(self, coordinator, description: GardenaSensorDescription) -> None:
+        super().__init__(coordinator, description.key)
         self.entity_description = description
         self._requires_mower_online = description.requires_online
         self._last_value: Any = None

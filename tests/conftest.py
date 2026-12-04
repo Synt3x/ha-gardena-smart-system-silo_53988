@@ -88,8 +88,6 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> FakeGateway:
             return {"success": True}
         if fake.read_fails:
             raise api.CommandFailed("No reply to read devices")
-        if service != "lemonbeatd":
-            return {"payload": {}}
         return {"payload": copy.deepcopy(fake.mowers)}
 
     monkeypatch.setattr(api.GardenaLocalClient, "connect", connect)

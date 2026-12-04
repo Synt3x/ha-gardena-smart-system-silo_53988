@@ -59,6 +59,6 @@ data:
 - `gardena_sileno_local.park_until_further_notice`
 
 **Diagnostics:** Settings → Devices & services → the integration → ⋮ →
-Download diagnostics gives the full raw state, with serial number and position
+Download diagnostics gives the mower's full raw state, with serial number and position
 removed. Binary fields are shown as base64 (`vo`) and as readable `hex`.
 Attach it if you open an issue.

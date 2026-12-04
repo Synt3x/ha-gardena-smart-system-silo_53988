@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import GardenaConfigEntry
-from .decode import ZONE_AUTO, StartZone, is_mower, start_zones
+from .decode import ZONE_AUTO, StartZone, start_zones
 from .entity import GardenaEntity
 
 LABELS = {
@@ -24,18 +24,14 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: GardenaConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
-        StartZoneSelect(coordinator, device_id)
-        for device_id, device in coordinator.data.items()
-        if is_mower(device["data"])
-    )
+    async_add_entities([StartZoneSelect(coordinator)])
 
 
 class StartZoneSelect(GardenaEntity, SelectEntity, RestoreEntity):
     _attr_translation_key = "start_zone"
 
-    def __init__(self, coordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id, "start_zone")
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "start_zone")
         # Zone number -> zone (Automatic, 0, has none) and zone number -> label.
         # Rebuilt on every update, which also covers changed options.
         self._zones: dict[int, StartZone | None] = {ZONE_AUTO: None}
@@ -46,7 +42,7 @@ class StartZoneSelect(GardenaEntity, SelectEntity, RestoreEntity):
         last = await self.async_get_last_state()
         zone = last.attributes.get("zone") if last else None
         if isinstance(zone, int):
-            self.coordinator.start_zone[self.device_id] = zone
+            self.coordinator.start_zone = zone
         self._build()
 
     @callback
@@ -77,7 +73,7 @@ class StartZoneSelect(GardenaEntity, SelectEntity, RestoreEntity):
 
     @property
     def _selected(self) -> int:
-        number = self.coordinator.start_zone.get(self.device_id, ZONE_AUTO)
+        number = self.coordinator.start_zone
         return number if number in self._labels else ZONE_AUTO
 
     @property
@@ -101,7 +97,7 @@ class StartZoneSelect(GardenaEntity, SelectEntity, RestoreEntity):
     async def async_select_option(self, option: str) -> None:
         for number, label in self._labels.items():
             if label == option:
-                self.coordinator.start_zone[self.device_id] = number
+                self.coordinator.start_zone = number
                 self.async_write_ha_state()
                 return
         raise ValueError(f"Unknown start zone: {option}")
