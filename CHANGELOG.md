@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (beta)
 
 **Breaking**
 - **Only the smart SILENO city/life with LONA (model 53988) is supported.** Setup
