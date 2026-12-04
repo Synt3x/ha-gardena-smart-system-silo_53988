@@ -27,7 +27,7 @@ STATE = {
             "timestamp_next_start": vo(bytes.fromhex("6a841d80")),
             "lona_control": vo(b"\x01"),
             # 3 x 6 bytes: guide, metres (LE), share, enabled, reserved
-            "starting_points": vo(bytes.fromhex("010300320100" "012d00320100" "010000000000")),
+            "starting_points": vo(bytes.fromhex("010300320100012d00320100010000000000")),
         }
     },
     "device": {

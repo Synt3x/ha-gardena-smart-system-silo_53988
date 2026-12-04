@@ -281,9 +281,7 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         translation_key="last_contact",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: (
-            dt_util.utc_from_timestamp(ts) if (ts := last_contact_ts(d)) else None
-        ),
+        value_fn=lambda d: dt_util.utc_from_timestamp(ts) if (ts := last_contact_ts(d)) else None,
     ),
     GardenaSensorDescription(
         key="rf_link_quality",
@@ -317,7 +315,7 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         lona_only=True,
-        value_fn=lambda d: (s // 60 if (s := _start(d, "seconds")) is not None else None),
+        value_fn=lambda d: s // 60 if (s := _start(d, "seconds")) is not None else None,
     ),
     # Versions.
     *(

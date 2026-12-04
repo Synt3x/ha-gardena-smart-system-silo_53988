@@ -90,9 +90,7 @@ class GardenaEntity(CoordinatorEntity[GardenaCoordinator]):
                 translation_domain=DOMAIN, translation_key="winter_offline"
             )
         try:
-            await self.coordinator.client.write(
-                self.device_id, f"{LEMONBEAT}/{resource}", payload
-            )
+            await self.coordinator.client.write(self.device_id, f"{LEMONBEAT}/{resource}", payload)
         except CannotConnect as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="gateway_unreachable"

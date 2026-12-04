@@ -94,9 +94,7 @@ class ContinuousPosition(GardenaEntity, SwitchEntity, RestoreEntity):
         last = await self.async_get_last_state()
         if last is not None:
             self._attr_is_on = last.state != STATE_OFF
-        self.async_on_remove(
-            async_track_time_interval(self.hass, self._async_tick, CHECK_INTERVAL)
-        )
+        self.async_on_remove(async_track_time_interval(self.hass, self._async_tick, CHECK_INTERVAL))
         self._maybe_arm()
 
     async def async_turn_on(self, **kwargs: Any) -> None:

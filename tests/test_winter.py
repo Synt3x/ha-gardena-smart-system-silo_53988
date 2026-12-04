@@ -180,9 +180,10 @@ async def test_second_mower_still_warns(hass, gateway, entry):
     assert states(hass, "switch.gardena_sileno_8888_winter_mode") == ["off"]
     gateway.go_down()
     await settle(hass)
-    assert states(
-        hass, "lawn_mower.gardena_sileno_5678", "lawn_mower.gardena_sileno_8888"
-    ) == ["docked", STATE_UNAVAILABLE]
+    assert states(hass, "lawn_mower.gardena_sileno_5678", "lawn_mower.gardena_sileno_8888") == [
+        "docked",
+        STATE_UNAVAILABLE,
+    ]
 
 
 async def test_storage_removed_with_entry(hass, gateway, entry, hass_storage):

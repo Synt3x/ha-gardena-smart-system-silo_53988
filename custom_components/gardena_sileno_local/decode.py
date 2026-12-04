@@ -17,7 +17,7 @@ import copy
 import struct
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, NamedTuple
 
 LEMONBEAT = "lemonbeat/0"
@@ -157,6 +157,7 @@ def error_key(code: Any) -> str | None:
         return None
     return ERROR_CODES.get(code, UNKNOWN_ERROR)
 
+
 _VALUE_KEYS = ("vi", "vf", "vb", "vs", "vo", "ai", "as")
 _LATLON_SCALE = 1e-7
 _HEADING_SCALE = 0.1
@@ -213,7 +214,7 @@ def local_naive_from_epoch(raw: bytes | None) -> datetime | None:
     seconds = int.from_bytes(raw, "big")
     if seconds == 0:
         return None
-    return datetime.fromtimestamp(seconds, timezone.utc).replace(tzinfo=None)
+    return datetime.fromtimestamp(seconds, UTC).replace(tzinfo=None)
 
 
 @dataclass(frozen=True)
@@ -248,8 +249,15 @@ def mower_activity(data: dict[str, Any]) -> str | None:
     return status.activity if status else None
 
 
-_WEEKDAYS = [(0x02, "Mon"), (0x04, "Tue"), (0x08, "Wed"), (0x10, "Thu"),
-             (0x20, "Fri"), (0x40, "Sat"), (0x01, "Sun")]
+_WEEKDAYS = [
+    (0x02, "Mon"),
+    (0x04, "Tue"),
+    (0x08, "Wed"),
+    (0x10, "Thu"),
+    (0x20, "Fri"),
+    (0x40, "Sat"),
+    (0x01, "Sun"),
+]
 
 
 @dataclass(frozen=True)
@@ -379,9 +387,7 @@ def start_zones(data: dict[str, Any], options: Mapping[str, Any]) -> list[StartZ
     return zones
 
 
-def start_zone_distance(
-    data: dict[str, Any], options: Mapping[str, Any], zone: int
-) -> int | None:
+def start_zone_distance(data: dict[str, Any], options: Mapping[str, Any], zone: int) -> int | None:
     """Metres along the guide wire for a zone number. None = no such zone or not set."""
     if zone == ZONE_AUTO:
         return 0

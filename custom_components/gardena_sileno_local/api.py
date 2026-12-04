@@ -153,7 +153,7 @@ class GardenaLocalClient:
             if err.status == 401:
                 raise InvalidAuth("Wrong password") from err
             raise CannotConnect(f"Handshake failed: {err.status}") from err
-        except (aiohttp.ClientError, OSError, asyncio.TimeoutError) as err:
+        except (TimeoutError, aiohttp.ClientError, OSError) as err:
             raise CannotConnect(str(err) or type(err).__name__) from err
         self._reader = asyncio.create_task(self._read_loop())
 
@@ -206,9 +206,7 @@ class GardenaLocalClient:
         self._notify()
         return found
 
-    async def write(
-        self, device_id: str, path: str, payload: dict[str, Any]
-    ) -> dict[str, Any]:
+    async def write(self, device_id: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         device = self.devices.get(device_id)
         if device is None:
             raise CommandFailed("The gateway no longer reports this mower")
@@ -236,7 +234,7 @@ class GardenaLocalClient:
         try:
             await self._ws.send_str(json.dumps([message]))
             reply = await asyncio.wait_for(future, REQUEST_TIMEOUT)
-        except asyncio.TimeoutError as err:
+        except TimeoutError as err:
             raise CommandFailed(f"No reply to {op} {path}") from err
         except (aiohttp.ClientError, ConnectionError) as err:
             raise CannotConnect(f"Connection lost while sending {op} {path}") from err
@@ -255,7 +253,7 @@ class GardenaLocalClient:
                     self._handle(msg.data)
                 elif msg.type in (aiohttp.WSMsgType.ERROR, aiohttp.WSMsgType.CLOSED):
                     break
-        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+        except (TimeoutError, aiohttp.ClientError) as err:
             _LOGGER.debug("WebSocket read failed: %s", err)
         finally:
             self._fail_pending(CannotConnect("Connection lost"))
@@ -323,5 +321,5 @@ class GardenaLocalClient:
         for callback in list(self._listeners):
             try:
                 callback()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 _LOGGER.exception("Listener failed")

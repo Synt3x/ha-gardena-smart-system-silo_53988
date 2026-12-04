@@ -214,9 +214,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GardenaConfigEntry) -> b
     entry.async_on_unload(client.add_listener(coordinator.async_devices_changed))
     entry.runtime_data = coordinator
     _remove_old_entities(hass, entry)
-    entry.async_create_background_task(
-        hass, _keep_connected(coordinator), f"{DOMAIN}_connection"
-    )
+    entry.async_create_background_task(hass, _keep_connected(coordinator), f"{DOMAIN}_connection")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Options are read when used. Changing them only redraws entities (zone
     # names), so the connection is kept.

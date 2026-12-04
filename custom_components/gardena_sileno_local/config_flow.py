@@ -9,7 +9,6 @@ from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
     ConfigEntry,
@@ -147,9 +146,7 @@ class GardenaSilenoConfigFlow(ConfigFlow, domain=DOMAIN):
             if (
                 error == "cannot_connect"
                 and data[CONF_PORT] == DEFAULT_PORT
-                and await gateway_web_answers(
-                    async_get_clientsession(self.hass), data[CONF_HOST]
-                )
+                and await gateway_web_answers(async_get_clientsession(self.hass), data[CONF_HOST])
             ):
                 # The gateway is there, so its local API is probably just off.
                 self._pending = data
