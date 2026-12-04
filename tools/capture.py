@@ -4,7 +4,10 @@ Used to decode unknown binary fields: run it, change ONE setting in the
 GARDENA app, note the time, and compare the hex before and after.
 
     pip install websockets
-    python tools/capture.py --host 192.168.1.50 --password abcd1234 --out capture.jsonl
+    python tools/capture.py --host 192.168.1.50 --out capture.jsonl
+
+It asks for the password (the first 8 characters of the gateway ID), or reads
+it from GARDENA_PASSWORD, so it doesn't end up in the shell history.
 
 Sends only the discovery "read" request. Never writes to the mower.
 """
@@ -12,7 +15,9 @@ Sends only the discovery "read" request. Never writes to the mower.
 import argparse
 import asyncio
 import base64
+import getpass
 import json
+import os
 import ssl
 import time
 import uuid
@@ -69,7 +74,16 @@ async def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--host", required=True)
-    parser.add_argument("--password", required=True, help="First 8 characters of the gateway ID")
+    parser.add_argument(
+        "--password",
+        help="First 8 characters of the gateway ID. Better: GARDENA_PASSWORD or the prompt.",
+    )
     parser.add_argument("--out", default="capture.jsonl")
     parser.add_argument("--seconds", type=int, default=3600)
-    asyncio.run(main(parser.parse_args()))
+    args = parser.parse_args()
+    args.password = (
+        args.password
+        or os.environ.get("GARDENA_PASSWORD")
+        or getpass.getpass("Gateway password: ")
+    )
+    asyncio.run(main(args))

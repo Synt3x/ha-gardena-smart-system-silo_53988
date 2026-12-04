@@ -109,7 +109,7 @@ same way, but it's still **not confirmed**.
 
 **How to help:**
 1. `pip install websockets`
-2. `python tools/capture.py --host <gateway-ip> --password <password>`
+2. `python tools/capture.py --host <gateway-ip>` (it asks for the password)
 3. In the GARDENA app, change **one** setting. Note the time and what you changed.
 4. Wait a minute, change it back, note the time again.
 5. Open an issue with your notes and the matching `settings_report` lines from
