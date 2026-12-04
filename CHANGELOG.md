@@ -8,6 +8,8 @@
 - A gateway error that didn't say which command it was about could be blamed on
   an unrelated command that was running at the time. It's now only linked to a
   command when the error names the same device and setting; otherwise it is logged.
+- While the gateway was unreachable during a run, *Continuous position reporting*
+  logged a warning every 5 minutes. It now waits until the gateway is back.
 
 ## 0.5.0 (beta)
 

@@ -33,6 +33,8 @@ class FakeGateway:
         self.mowers: dict[str, Any] = {MOWER_ID: copy.deepcopy(STATE)}
         self.writes: list[tuple[str, dict[str, Any]]] = []
         self.client: api.GardenaLocalClient | None = None
+        # Connection attempts refused while down: proof the reconnect loop ran.
+        self.refused = 0
 
     def push(self, path: str, payload: dict[str, Any]) -> None:
         message = {
@@ -67,6 +69,7 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> FakeGateway:
             raise api.CannotConnect("Client is shut down")
         self._closed.clear()
         if not fake.up:
+            fake.refused += 1
             raise api.CannotConnect("no route to host")
         if self._headers["Authorization"] != api.basic_auth(fake.password):
             raise api.InvalidAuth("Wrong password")

@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import base64
+from datetime import timedelta
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.gardena_sileno_local import api
+from custom_components.gardena_sileno_local import api, switch
 from custom_components.gardena_sileno_local.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
-from .test_winter import BATTERY, MOWER, settle, setup, states
+from .test_winter import BATTERY, MOWER, settle, setup, states, tried_again
 
 
 async def call(hass, domain, service, **data):
@@ -49,10 +52,10 @@ async def test_gateway_without_mower_retries(hass, gateway, entry):
 async def test_reconnects(hass, gateway, entry):
     await setup(hass, entry)
     gateway.go_down()
-    await settle(hass)
+    await settle(hass, tried_again(gateway))
     assert states(hass, MOWER, BATTERY) == [STATE_UNAVAILABLE] * 2
     gateway.up = True
-    await settle(hass)
+    await settle(hass, lambda: hass.states.get(MOWER).state == "docked")
     assert states(hass, MOWER, BATTERY) == ["docked", "77"]
 
 
@@ -135,3 +138,23 @@ async def test_start_zones_with_the_same_label(hass, gateway, entry):
     assert hass.states.get(select).attributes["zone"] == 2
     await call(hass, "lawn_mower", "start_mowing")
     assert sent(gateway) == ("mower_timer_with_distance", "002d00002a30")  # 45 m, 180 min
+
+
+async def test_continuous_position_waits_for_the_gateway(hass, gateway, entry, monkeypatch, caplog):
+    """No write attempts (and no log line every 5 minutes) while the gateway is down."""
+    monkeypatch.setattr(switch, "REARM_AFTER", 0)
+    await setup(hass, entry)
+    gateway.set_status(1)  # mowing
+    await hass.async_block_till_done()
+    gateway.go_down()
+    await settle(hass, tried_again(gateway))
+    gateway.writes.clear()
+    caplog.clear()
+    for tick in range(1, 4):
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=5 * tick + 1))
+        await hass.async_block_till_done()
+    assert "Could not turn on position reporting" not in caplog.text
+
+    gateway.up = True
+    await settle(hass, lambda: hass.states.get(MOWER).state == "mowing")
+    assert gateway.writes[-1] == ("lemonbeat/0/position_timer", {"vi": 3600})

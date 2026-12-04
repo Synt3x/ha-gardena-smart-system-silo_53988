@@ -122,7 +122,9 @@ class ContinuousPosition(GardenaEntity, SwitchEntity, RestoreEntity):
 
     @callback
     def _maybe_arm(self) -> None:
-        if not self.is_on or not self.mower_online:
+        # Unavailable = the gateway can't be reached; a write would only fail
+        # and log. The reconnect's full read brings an update that re-arms.
+        if not self.is_on or not self.available or not self.mower_online:
             return
         if not self._away_from_station():
             # Re-arm right away on the next departure.

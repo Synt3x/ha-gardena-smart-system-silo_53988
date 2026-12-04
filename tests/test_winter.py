@@ -56,9 +56,20 @@ async def winter(hass, on, entity_id=WINTER):
     await hass.async_block_till_done()
 
 
-async def settle(hass):
-    await asyncio.sleep(0.15)
+async def settle(hass, until, timeout=5):
+    """Let the background reconnect loop run until a condition holds.
+
+    Waits on a condition, not a fixed time, so a slow machine can't fail it.
+    """
+    async with asyncio.timeout(timeout):
+        while not until():
+            await asyncio.sleep(0.01)
     await hass.async_block_till_done()
+
+
+def tried_again(gateway):
+    """The reconnect loop has seen the loss and tried once since."""
+    return lambda: gateway.refused > 0
 
 
 async def test_offline_without_winter_mode(hass, gateway, entry):
@@ -92,7 +103,7 @@ async def test_gateway_unplugged(hass, gateway, entry, caplog):
     await winter(hass, True)
     caplog.clear()
     gateway.go_down()
-    await settle(hass)
+    await settle(hass, tried_again(gateway))
     assert_stored(hass)
     await entry.runtime_data.async_refresh()
     assert_stored(hass)
@@ -119,7 +130,14 @@ async def test_restart_without_gateway_then_back(hass, gateway, entry):
     # Back, but it doesn't know the mower yet.
     known, gateway.mowers = gateway.mowers, {}
     gateway.up = True
-    await settle(hass)
+    await settle(
+        hass,
+        lambda: (
+            entry.state is ConfigEntryState.LOADED
+            and entry.runtime_data.client.connected
+            and not entry.runtime_data.started_offline
+        ),
+    )
     assert entry.runtime_data.client.connected
     assert not entry.runtime_data.started_offline
     assert_stored(hass)
@@ -179,7 +197,7 @@ async def test_second_mower_still_warns(hass, gateway, entry):
     await winter(hass, True, "switch.gardena_sileno_5678_winter_mode")
     assert states(hass, "switch.gardena_sileno_8888_winter_mode") == ["off"]
     gateway.go_down()
-    await settle(hass)
+    await settle(hass, tried_again(gateway))
     assert states(hass, "lawn_mower.gardena_sileno_5678", "lawn_mower.gardena_sileno_8888") == [
         "docked",
         STATE_UNAVAILABLE,
