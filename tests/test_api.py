@@ -88,6 +88,16 @@ class Server:
                     reply["payload"] = {MOWER_ID: STATE}
                 if item["entity"]["path"] == "refused":
                     reply |= {"success": False, "payload": {"vs": "not allowed"}}
+                if item["entity"]["path"] == "refused/no_id":
+                    # An error without a request_id, naming the request's entity.
+                    reply = {
+                        "success": False,
+                        "entity": {"device": item["entity"]["device"], "path": "refused/no_id"},
+                        "payload": {"vs": "not allowed"},
+                    }
+                if item["entity"]["path"] == "refused/anonymous":
+                    # An error that names nothing: it can't be told whose it is.
+                    reply = {"success": False, "payload": {"vs": "something else"}}
                 await self.socket.send_str(json.dumps([reply]))
         return self.socket
 
@@ -178,4 +188,22 @@ async def test_client_wrong_password(server, session):
     client = api.GardenaLocalClient(session, "127.0.0.1", "ffffffff", server.port)
     with pytest.raises(api.InvalidAuth):
         await client.connect()
+    await client.shutdown()
+
+
+async def test_error_without_request_id(server, session, monkeypatch, caplog):
+    """Matched by device and path when it names them; never guessed otherwise."""
+    monkeypatch.setattr(api, "REQUEST_TIMEOUT", 0.2)
+    client = api.GardenaLocalClient(session, "127.0.0.1", PASSWORD, server.port)
+    await client.connect()
+    await client.discover()
+
+    with pytest.raises(api.CommandFailed, match="not allowed"):
+        await client.write(MOWER_ID, "refused/no_id", {"vi": 1})
+
+    with pytest.raises(api.CommandFailed, match="No reply"):
+        await client.write(MOWER_ID, "refused/anonymous", {"vi": 1})
+    assert "not matching any request" in caplog.text
+    await server.socket.close()
+    await client.wait_closed()
     await client.shutdown()

@@ -21,7 +21,7 @@ import json
 import logging
 import uuid
 from collections.abc import Callable
-from typing import Any
+from typing import Any, NamedTuple
 
 import aiohttp
 
@@ -32,6 +32,11 @@ DEFAULT_PORT = 8443
 REQUEST_TIMEOUT = 20
 WEB_TIMEOUT = 10
 CONNECT_TIMEOUT = 10
+
+
+class _Pending(NamedTuple):
+    future: asyncio.Future
+    entity: dict[str, Any]  # as sent: service, path and device
 
 
 class GardenaLocalError(Exception):
@@ -121,7 +126,7 @@ class GardenaLocalClient:
         self._headers = {"Authorization": basic_auth(password)}
         self._ws: aiohttp.ClientWebSocketResponse | None = None
         self._reader: asyncio.Task | None = None
-        self._pending: dict[str, asyncio.Future] = {}
+        self._pending: dict[str, _Pending] = {}
         self._listeners: list[Callable[[], None]] = []
         self._closed = asyncio.Event()
         self.stopped = False
@@ -230,7 +235,7 @@ class GardenaLocalClient:
         if payload is not None:
             message["payload"] = payload
         future = asyncio.get_running_loop().create_future()
-        self._pending[request_id] = future
+        self._pending[request_id] = _Pending(future, entity)
         try:
             await self._ws.send_str(json.dumps([message]))
             reply = await asyncio.wait_for(future, REQUEST_TIMEOUT)
@@ -272,24 +277,37 @@ class GardenaLocalClient:
             if not isinstance(msg, dict):
                 continue
             request_id = msg.get("request_id")
-            if request_id in self._pending:
-                future = self._pending[request_id]
-                if not future.done():
-                    future.set_result(msg)
+            pending = self._pending.get(request_id) or self._match_error(msg)
+            if pending is not None:
+                if not pending.future.done():
+                    pending.future.set_result(msg)
                 continue
             if msg.get("op") in ("update", "overwrite", "delete"):
                 changed |= self._apply_event(msg)
             elif msg.get("success") is False:
-                # Some gateway errors carry no request_id. With exactly one
-                # request in flight, it must be the answer to that request.
-                if len(self._pending) == 1:
-                    future = next(iter(self._pending.values()))
-                    if not future.done():
-                        future.set_result(msg)
-                else:
-                    _LOGGER.debug("Unmatched gateway error: %s", msg)
+                _LOGGER.warning("Gateway error not matching any request: %.500s", msg)
         if changed:
             self._notify()
+
+    def _match_error(self, msg: dict[str, Any]) -> _Pending | None:
+        """The request an error without a request_id belongs to, if it can be told.
+
+        Only when the error names the same device and path as exactly one
+        request in flight. Anything else is not guessed: the request then
+        fails on its own timeout instead of taking someone else's error.
+        """
+        if msg.get("request_id") or msg.get("success") is not False:
+            return None
+        entity = msg.get("entity")
+        if not isinstance(entity, dict) or not entity.get("path"):
+            return None
+        key = (entity.get("device"), entity["path"])
+        matches = [
+            pending
+            for pending in self._pending.values()
+            if (pending.entity.get("device"), pending.entity["path"]) == key
+        ]
+        return matches[0] if len(matches) == 1 else None
 
     def _apply_event(self, msg: dict[str, Any]) -> bool:
         entity = msg.get("entity") or {}
@@ -312,9 +330,9 @@ class GardenaLocalClient:
         return True
 
     def _fail_pending(self, err: Exception) -> None:
-        for future in self._pending.values():
-            if not future.done():
-                future.set_exception(err)
+        for pending in self._pending.values():
+            if not pending.future.done():
+                pending.future.set_exception(err)
         self._pending.clear()
 
     def _notify(self) -> None:

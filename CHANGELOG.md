@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+- **Start zone**: two zones with the same name and distance showed as one choice,
+  and the second could not be picked. They now show their zone number too.
+- A gateway error that didn't say which command it was about could be blamed on
+  an unrelated command that was running at the time. It's now only linked to a
+  command when the error names the same device and setting; otherwise it is logged.
+
 ## 0.5.0 (beta)
 
 **New**
