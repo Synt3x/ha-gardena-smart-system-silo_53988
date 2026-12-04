@@ -4,3 +4,7 @@ __pycache__/
 capture*.jsonl
 *.local.md
 .env
+
+# Local Claude Code config
+CLAUDE.md
+.claude/
