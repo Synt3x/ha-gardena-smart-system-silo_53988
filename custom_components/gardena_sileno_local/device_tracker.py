@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GardenaConfigEntry
-from .decode import LEMONBEAT, Position, decode_position, get_value, has_lona, is_gen1_mower
+from .decode import Position, decode_position, has_lona, is_gen1_mower, lb_value
 from .entity import GardenaEntity
 
 
@@ -34,7 +34,7 @@ class GardenaPosition(GardenaEntity, TrackerEntity):
         self._last: Position | None = None
 
     def _position(self) -> Position | None:
-        position = decode_position(get_value(self.device_data, f"{LEMONBEAT}/position"))
+        position = decode_position(lb_value(self.device_data, "position"))
         if position is not None:
             self._last = position
         return self._last

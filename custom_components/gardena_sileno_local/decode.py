@@ -18,35 +18,40 @@ import struct
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, NamedTuple
 
 LEMONBEAT = "lemonbeat/0"
 
-# lemonbeat/0/status -> (state key, activity)
-# activity: mowing | leaving | returning | docked | paused | error | None
-GEN1_STATUS: dict[int, tuple[str, str | None]] = {
-    0: ("paused", "paused"),
-    1: ("mowing_schedule", "mowing"),
-    2: ("searching_station", "returning"),
-    3: ("charging", "docked"),
-    4: ("leaving_station", "leaving"),
-    5: ("waiting_software_update", "paused"),
-    6: ("waiting_power_up", "paused"),
-    7: ("parked_week_timer", "docked"),
-    8: ("parked_by_user", "docked"),
-    9: ("off_main_switch", "paused"),
-    10: ("waiting_stop_pressed", "paused"),
-    11: ("status_unknown", None),
-    12: ("error", "error"),
-    13: ("error_power_up", "error"),
+
+class Status(NamedTuple):
+    state: str  # the Status sensor's state key
+    activity: str | None  # mowing | leaving | returning | docked | paused | error
+
+
+# lemonbeat/0/status -> Status
+GEN1_STATUS: dict[int, Status] = {
+    0: Status("paused", "paused"),
+    1: Status("mowing_schedule", "mowing"),
+    2: Status("searching_station", "returning"),
+    3: Status("charging", "docked"),
+    4: Status("leaving_station", "leaving"),
+    5: Status("waiting_software_update", "paused"),
+    6: Status("waiting_power_up", "paused"),
+    7: Status("parked_week_timer", "docked"),
+    8: Status("parked_by_user", "docked"),
+    9: Status("off_main_switch", "paused"),
+    10: Status("waiting_stop_pressed", "paused"),
+    11: Status("status_unknown", None),
+    12: Status("error", "error"),
+    13: Status("error_power_up", "error"),
     # The app calls 14 "Disabled. Manual start needed". Seen 2026-11-10 in the
     # station after park until further notice. It won't move until started, so
     # it's shown as an error (owner's choice).
-    14: ("waiting", "error"),
-    15: ("mowing_manual", "mowing"),
-    16: ("parked_auto_timer", "docked"),
-    17: ("parked_day_limit", "docked"),
-    18: ("parked_frost", "docked"),
+    14: Status("waiting", "error"),
+    15: Status("mowing_manual", "mowing"),
+    16: Status("parked_auto_timer", "docked"),
+    17: Status("parked_day_limit", "docked"),
+    18: Status("parked_frost", "docked"),
 }
 
 # source_for_next_start, order from the schema description.
@@ -192,6 +197,15 @@ def get_value(data: dict[str, Any], path: str) -> Any:
     return field_value(get_field(data, path))
 
 
+def lb_value(data: dict[str, Any], resource: str) -> Any:
+    """Value of a lemonbeat/0 resource, e.g. lb_value(data, "status")."""
+    return get_value(data, f"{LEMONBEAT}/{resource}")
+
+
+def mower_status(data: dict[str, Any]) -> Status | None:
+    return GEN1_STATUS.get(lb_value(data, "status"))
+
+
 def local_naive_from_epoch(raw: bytes | None) -> datetime | None:
     """4-byte big-endian seconds since 1970 in the mower's local time. 0 = none."""
     if not raw or len(raw) != 4:
@@ -230,8 +244,8 @@ def decode_paused_until(raw: bytes | None) -> PausedUntil | None:
 
 
 def mower_activity(data: dict[str, Any]) -> str | None:
-    status = GEN1_STATUS.get(get_value(data, f"{LEMONBEAT}/status"))
-    return status[1] if status else None
+    status = mower_status(data)
+    return status.activity if status else None
 
 
 _WEEKDAYS = [(0x02, "Mon"), (0x04, "Tue"), (0x08, "Wed"), (0x10, "Thu"),
@@ -350,7 +364,7 @@ def start_zones(data: dict[str, Any], options: Mapping[str, Any]) -> list[StartZ
     """
     areas = {
         area.area: area.distance_m
-        for area in decode_lawn_coverage(get_value(data, f"{LEMONBEAT}/starting_points")) or []
+        for area in decode_lawn_coverage(lb_value(data, "starting_points")) or []
     }
     zones = []
     for number in range(1, MAX_ZONES + 1):
@@ -432,7 +446,7 @@ def timed_run_end_ts(data: dict[str, Any]) -> int | None:
     mower_timer) holds the duration; its report timestamp is when it was sent.
     Only meaningful while the mower is on such a run.
     """
-    if get_value(data, f"{LEMONBEAT}/status") not in _TIMED_RUN_STATUSES:
+    if lb_value(data, "status") not in _TIMED_RUN_STATUSES:
         return None
     field = get_field(data, f"{LEMONBEAT}/mower_timer_with_distance")
     raw = field_value(field)

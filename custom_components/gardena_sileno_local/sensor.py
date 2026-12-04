@@ -22,7 +22,6 @@ from . import GardenaConfigEntry
 from .decode import (
     ERROR_CODES,
     GEN1_STATUS,
-    LEMONBEAT,
     NEXT_START_SOURCE,
     UNKNOWN_ERROR,
     decode_lawn_coverage,
@@ -37,16 +36,14 @@ from .decode import (
     hexdump,
     is_gen1_mower,
     last_contact_ts,
+    lb_value,
     local_naive_from_epoch,
+    mower_status,
     timed_run_end_ts,
 )
 from .entity import GardenaEntity
 
 Data = dict[str, Any]
-
-
-def _lb(data: Data, resource: str) -> Any:
-    return get_value(data, f"{LEMONBEAT}/{resource}")
 
 
 def _local(naive: datetime | None) -> datetime | None:
@@ -56,7 +53,7 @@ def _local(naive: datetime | None) -> datetime | None:
 
 def _start(data: Data, name: str) -> int | None:
     """A field of the last start command. None after a park (all zeros)."""
-    command = decode_start_command(_lb(data, "mower_timer_with_distance"))
+    command = decode_start_command(lb_value(data, "mower_timer_with_distance"))
     if command is None or command.seconds == 0:
         return None
     return getattr(command, name)
@@ -72,26 +69,26 @@ def _mowing_ends(data: Data) -> datetime | None:
 
 
 def _status(data: Data) -> str | None:
-    status = GEN1_STATUS.get(_lb(data, "status"))
-    return status[0] if status else None
+    status = mower_status(data)
+    return status.state if status else None
 
 
 def _last_error(data: Data) -> str | None:
-    return error_key(_lb(data, "last_error_code"))
+    return error_key(lb_value(data, "last_error_code"))
 
 
 def _paused_until(data: Data) -> datetime | None:
-    paused = decode_paused_until(_lb(data, "action_paused_until_1"))
+    paused = decode_paused_until(lb_value(data, "action_paused_until_1"))
     return _local(paused.when) if paused else None
 
 
 def _paused_attrs(data: Data) -> dict[str, Any]:
-    paused = decode_paused_until(_lb(data, "action_paused_until_1"))
+    paused = decode_paused_until(lb_value(data, "action_paused_until_1"))
     return {"indefinitely": bool(paused and paused.indefinitely)}
 
 
 def _schedule(data: Data) -> str | None:
-    entries = decode_schedule(_lb(data, "schedule_config"))
+    entries = decode_schedule(lb_value(data, "schedule_config"))
     if entries is None:
         return None
     if not entries:
@@ -100,17 +97,17 @@ def _schedule(data: Data) -> str | None:
 
 
 def _schedule_attrs(data: Data) -> dict[str, Any]:
-    entries = decode_schedule(_lb(data, "schedule_config")) or []
+    entries = decode_schedule(lb_value(data, "schedule_config")) or []
     return {"entries": [asdict(entry) for entry in entries]}
 
 
 def _coverage(data: Data) -> int | None:
-    areas = decode_lawn_coverage(_lb(data, "starting_points"))
+    areas = decode_lawn_coverage(lb_value(data, "starting_points"))
     return None if areas is None else sum(1 for area in areas if area.enabled)
 
 
 def _coverage_attrs(data: Data) -> dict[str, Any]:
-    areas = decode_lawn_coverage(_lb(data, "starting_points")) or []
+    areas = decode_lawn_coverage(lb_value(data, "starting_points")) or []
     return {
         "areas": [asdict(area) for area in areas],
         "note": "Layout inferred from live data and the SILENO manual (Lawn coverage).",
@@ -119,7 +116,7 @@ def _coverage_attrs(data: Data) -> dict[str, Any]:
 
 def _position_value(data: Data, field: str) -> float | None:
     """LONA position. Only LONA mowers report it, about every 3 s while mowing."""
-    position = decode_position(_lb(data, "position"))
+    position = decode_position(lb_value(data, "position"))
     return getattr(position, field) if position else None
 
 
@@ -163,17 +160,17 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         requires_online=True,
         winter_value=None,
-        value_fn=lambda d: _lb(d, "battery_level"),
+        value_fn=lambda d: lb_value(d, "battery_level"),
     ),
     GardenaSensorDescription(
         key="status",
         translation_key="status",
         device_class=SensorDeviceClass.ENUM,
-        options=sorted({*(s for s, _ in GEN1_STATUS.values()), "winter_storage"}),
+        options=sorted({*(s.state for s in GEN1_STATUS.values()), "winter_storage"}),
         requires_online=True,
         winter_value="winter_storage",
         value_fn=_status,
-        attrs_fn=lambda d: {"code": _lb(d, "status")},
+        attrs_fn=lambda d: {"code": lb_value(d, "status")},
     ),
     GardenaSensorDescription(
         key="last_error",
@@ -183,7 +180,7 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         options=sorted({*ERROR_CODES.values(), UNKNOWN_ERROR}),
         value_fn=_last_error,
         attrs_fn=lambda d: {
-            "code": _lb(d, "last_error_code"),
+            "code": lb_value(d, "last_error_code"),
             "note": "Probable meaning, based on Husqvarna's Automower error numbering.",
         },
     ),
@@ -192,16 +189,16 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         translation_key="last_error_time",
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.TIMESTAMP,
-        value_fn=lambda d: _local(local_naive_from_epoch(_lb(d, "timestamp_last_error_code"))),
+        value_fn=lambda d: _local(local_naive_from_epoch(lb_value(d, "timestamp_last_error_code"))),
     ),
     GardenaSensorDescription(
         key="next_start",
         translation_key="next_start",
         device_class=SensorDeviceClass.TIMESTAMP,
         winter_value=None,
-        value_fn=lambda d: _local(local_naive_from_epoch(_lb(d, "timestamp_next_start"))),
+        value_fn=lambda d: _local(local_naive_from_epoch(lb_value(d, "timestamp_next_start"))),
         attrs_fn=lambda d: {
-            "source": NEXT_START_SOURCE.get(_lb(d, "source_for_next_start"), "unknown")
+            "source": NEXT_START_SOURCE.get(lb_value(d, "source_for_next_start"), "unknown")
         },
     ),
     GardenaSensorDescription(
@@ -237,7 +234,7 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.HOURS,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda d: _lb(d, "cutting_time"),
+        value_fn=lambda d: lb_value(d, "cutting_time"),
     ),
     GardenaSensorDescription(
         key="running_time",
@@ -246,20 +243,20 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.HOURS,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda d: _lb(d, "running_time"),
+        value_fn=lambda d: lb_value(d, "running_time"),
     ),
     GardenaSensorDescription(
         key="charging_cycles",
         translation_key="charging_cycles",
         entity_registry_enabled_default=False,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda d: _lb(d, "charging_cycles"),
+        value_fn=lambda d: lb_value(d, "charging_cycles"),
     ),
     GardenaSensorDescription(
         key="collisions",
         translation_key="collisions",
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda d: _lb(d, "collisions"),
+        value_fn=lambda d: lb_value(d, "collisions"),
     ),
     GardenaSensorDescription(
         key="latitude",
@@ -294,7 +291,7 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: _lb(d, "rf_link_quality"),
+        value_fn=lambda d: lb_value(d, "rf_link_quality"),
     ),
     GardenaSensorDescription(
         key="guide_wire_length",
@@ -303,7 +300,7 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         device_class=SensorDeviceClass.DISTANCE,
         native_unit_of_measurement=UnitOfLength.METERS,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: _lb(d, "guide_wire_length") or None,
+        value_fn=lambda d: lb_value(d, "guide_wire_length") or None,
     ),
     # Last start command (from the app or Home Assistant).
     GardenaSensorDescription(
@@ -333,17 +330,17 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         )
         for key, lona_only, fn in (
             ("software_version", False, lambda d: get_value(d, "device/0/software_version")),
-            ("mainboard_version", False, lambda d: _lb(d, "mainboard_version")),
-            ("mmi_version", False, lambda d: _lb(d, "mmi_version")),
+            ("mainboard_version", False, lambda d: lb_value(d, "mainboard_version")),
+            ("mmi_version", False, lambda d: lb_value(d, "mmi_version")),
             (
                 "lona_version",
                 True,
-                lambda d: decode_version_bytes(_lb(d, "lona_mcu_fw_version")),
+                lambda d: decode_version_bytes(lb_value(d, "lona_mcu_fw_version")),
             ),
             (
                 "lona_boot_version",
                 True,
-                lambda d: decode_version_bytes(_lb(d, "lona_mcu_boot_fw_version")),
+                lambda d: decode_version_bytes(lb_value(d, "lona_mcu_boot_fw_version")),
             ),
         )
     ),
@@ -375,16 +372,16 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
                 "internal_connection_state",
                 None,
                 False,
-                lambda d: _lb(d, "internal_connection_state"),
+                lambda d: lb_value(d, "internal_connection_state"),
             ),
             ("utc_offset", None, False, lambda d: get_value(d, "device/0/utc_offset")),
-            ("position_timer", UnitOfTime.SECONDS, False, lambda d: _lb(d, "position_timer")),
+            ("position_timer", UnitOfTime.SECONDS, False, lambda d: lb_value(d, "position_timer")),
             # How often the mower reports its position while the timer runs.
             (
                 "position_update_interval",
                 UnitOfTime.MILLISECONDS,
                 True,
-                lambda d: _lb(d, "position_update_interval"),
+                lambda d: lb_value(d, "position_update_interval"),
             ),
         )
     ),
@@ -393,8 +390,8 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         translation_key="settings_raw",
         entity_registry_enabled_default=False,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: hexdump(_lb(d, "settings_report")),
-        attrs_fn=lambda d: {name: hexdump(_lb(d, name)) for name in RAW_FIELDS},
+        value_fn=lambda d: hexdump(lb_value(d, "settings_report")),
+        attrs_fn=lambda d: {name: hexdump(lb_value(d, name)) for name in RAW_FIELDS},
     ),
 )
 

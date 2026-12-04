@@ -98,11 +98,12 @@ async def _find_mowers(hass: HomeAssistant, host: str, password: str, port: int)
     return sorted(dev_id for dev_id, dev in devices.items() if is_gen1_mower(dev["data"]))
 
 
-async def _check(
-    hass: HomeAssistant, host: str, password: str, port: int
-) -> tuple[list[str], str | None]:
+async def _check(hass: HomeAssistant, data: Mapping[str, Any]) -> tuple[list[str], str | None]:
+    """Connect with host, password and port from data; return (mowers, error key)."""
     try:
-        mowers = await _find_mowers(hass, host, password, port)
+        mowers = await _find_mowers(
+            hass, data[CONF_HOST], data[CONF_PASSWORD], data.get(CONF_PORT, DEFAULT_PORT)
+        )
     except InvalidAuth:
         return [], "invalid_auth"
     except (GardenaLocalError, ValueError):
@@ -138,7 +139,7 @@ class GardenaSilenoConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_PASSWORD: clean_password(user_input[CONF_PASSWORD]),
                 CONF_PORT: user_input[CONF_PORT],
             }
-            mowers, error = await _check(self.hass, *data.values())
+            mowers, error = await _check(self.hass, data)
             if error is None and self._is_different_mower(mowers):
                 error = "different_mower"
             if error is None:
@@ -181,7 +182,7 @@ class GardenaSilenoConfigFlow(ConfigFlow, domain=DOMAIN):
                 error = "enable_failed"
             else:
                 for _ in range(API_START_ATTEMPTS):
-                    mowers, error = await _check(self.hass, *data.values())
+                    mowers, error = await _check(self.hass, data)
                     # The mower can show up a moment after the API does.
                     if error not in ("cannot_connect", "no_mower"):
                         break
@@ -232,9 +233,7 @@ class GardenaSilenoConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             password = clean_password(user_input[CONF_PASSWORD])
-            _, error = await _check(
-                self.hass, entry.data[CONF_HOST], password, entry.data.get(CONF_PORT, DEFAULT_PORT)
-            )
+            _, error = await _check(self.hass, {**entry.data, CONF_PASSWORD: password})
             # The password is right even if the mower isn't reported at the moment.
             if error not in (None, "no_mower"):
                 errors["base"] = error

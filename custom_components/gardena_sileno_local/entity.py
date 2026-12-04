@@ -18,6 +18,7 @@ from .decode import (
     get_value,
     has_lona,
     is_gen1_mower,
+    lb_value,
     opaque_payload,
 )
 
@@ -59,7 +60,7 @@ class GardenaEntity(CoordinatorEntity[GardenaCoordinator]):
         return device["data"] if device else {}
 
     def lb(self, resource: str) -> Any:
-        return get_value(self.device_data, f"{LEMONBEAT}/{resource}")
+        return lb_value(self.device_data, resource)
 
     @property
     def mower_online(self) -> bool:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.select import SelectEntity
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -36,6 +36,10 @@ class StartZoneSelect(GardenaEntity, SelectEntity, RestoreEntity):
 
     def __init__(self, coordinator, device_id: str) -> None:
         super().__init__(coordinator, device_id, "start_zone")
+        # Zone number -> zone (Automatic, 0, has none) and zone number -> label.
+        # Rebuilt on every update, which also covers changed options.
+        self._zones: dict[int, StartZone | None] = {ZONE_AUTO: None}
+        self._labels: dict[int, str] = {}
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -43,50 +47,60 @@ class StartZoneSelect(GardenaEntity, SelectEntity, RestoreEntity):
         zone = last.attributes.get("zone") if last else None
         if isinstance(zone, int):
             self.coordinator.start_zone[self.device_id] = zone
+        self._build()
 
-    @property
-    def _zones(self) -> dict[int, StartZone | None]:
-        """Zone number -> zone. Automatic (0) has no StartZone."""
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._build()
+        super()._handle_coordinator_update()
+
+    def _build(self) -> None:
+        """The zone is stored by number; the label is only for display.
+
+        Labels must still be unique, since the UI selects by label: two zones
+        with the same name and distance get their zone number added.
+        """
+        language = self.hass.config.language[:2]
+        automatic, generic = LABELS.get(language, LABELS["en"])
+        not_set = NOT_SET.get(language, NOT_SET["en"])
         zones: dict[int, StartZone | None] = {ZONE_AUTO: None}
+        labels = {ZONE_AUTO: automatic}
         for zone in start_zones(self.device_data, self.coordinator.config_entry.options):
+            name = zone.name or generic.format(n=zone.number)
+            detail = not_set if zone.distance_m is None else f"{zone.distance_m} m"
+            label = f"{name} ({detail})"
+            if label in labels.values():
+                label = f"{name} ({generic.format(n=zone.number)}, {detail})"
             zones[zone.number] = zone
-        return zones
-
-    def _label(self, number: int, zone: StartZone | None) -> str:
-        automatic, generic = LABELS.get(self.hass.config.language[:2], LABELS["en"])
-        if zone is None:
-            return automatic
-        name = zone.name or generic.format(n=number)
-        if zone.distance_m is None:
-            return f"{name} ({NOT_SET.get(self.hass.config.language[:2], NOT_SET['en'])})"
-        return f"{name} ({zone.distance_m} m)"
+            labels[zone.number] = label
+        self._zones, self._labels = zones, labels
 
     @property
     def _selected(self) -> int:
         number = self.coordinator.start_zone.get(self.device_id, ZONE_AUTO)
-        return number if number in self._zones else ZONE_AUTO
+        return number if number in self._labels else ZONE_AUTO
 
     @property
     def options(self) -> list[str]:
-        return [self._label(number, zone) for number, zone in self._zones.items()]
+        return list(self._labels.values())
 
     @property
     def current_option(self) -> str | None:
-        number = self._selected
-        return self._label(number, self._zones[number])
+        return self._labels.get(self._selected)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        zone = self._zones[self._selected]
+        number = self._selected
+        zone = self._zones.get(number)
         return {
-            "zone": self._selected,
+            "zone": number,
             "distance_m": zone.distance_m if zone else 0,
             "source": "automatic" if zone is None else ("mower" if zone.from_mower else "settings"),
         }
 
     async def async_select_option(self, option: str) -> None:
-        for number, zone in self._zones.items():
-            if self._label(number, zone) == option:
+        for number, label in self._labels.items():
+            if label == option:
                 self.coordinator.start_zone[self.device_id] = number
                 self.async_write_ha_state()
                 return

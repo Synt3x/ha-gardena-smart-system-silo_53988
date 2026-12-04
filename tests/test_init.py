@@ -110,3 +110,28 @@ async def test_diagnostics_hide_personal_data(hass, gateway, entry):
     text = str(await async_get_config_entry_diagnostics(hass, entry))
     for secret in ("192.0.2.10", "1a2b3c4d", "12345678", "0123456789abcdef"):
         assert secret not in text
+
+
+async def test_start_zones_with_the_same_label(hass, gateway, entry):
+    """Two zones named alike stay apart: the zone is stored by number, not label."""
+    hass.config_entries.async_update_entry(
+        entry, options={"zone_1_name": "Front", "zone_1_distance": 45, "zone_2_name": "Front"}
+    )
+    await setup(hass, entry)
+    select = "select.gardena_sileno_start_zone"
+    assert hass.states.get(select).attributes["options"] == [
+        "Automatic",
+        "Front (45 m)",
+        "Front (Zone 2, 45 m)",
+        "Zone 3 (0 m)",
+        "Zone 4 (not set)",
+    ]
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": select, "option": "Front (Zone 2, 45 m)"},
+        blocking=True,
+    )
+    assert hass.states.get(select).attributes["zone"] == 2
+    await call(hass, "lawn_mower", "start_mowing")
+    assert sent(gateway) == ("mower_timer_with_distance", "002d00002a30")  # 45 m, 180 min

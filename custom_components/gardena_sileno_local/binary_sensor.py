@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GardenaConfigEntry
-from .decode import GEN1_STATUS, LEMONBEAT, decode_paused_until, get_value, is_gen1_mower
+from .decode import decode_paused_until, get_value, is_gen1_mower, lb_value, mower_status
 from .entity import GardenaEntity
 
 Data = dict[str, Any]
@@ -24,8 +24,8 @@ Data = dict[str, Any]
 
 def _problem(data: Data) -> bool | None:
     """Active error: error status, or a non-zero current error code."""
-    status = GEN1_STATUS.get(get_value(data, f"{LEMONBEAT}/status"))
-    if status and status[1] == "error":
+    status = mower_status(data)
+    if status and status.activity == "error":
         return True
     codes = get_value(data, "device/0/error_code")
     if isinstance(codes, list):
@@ -40,7 +40,7 @@ def _problem_attrs(data: Data) -> dict[str, Any] | None:
 
 
 def _schedule_paused(data: Data) -> bool | None:
-    raw = get_value(data, f"{LEMONBEAT}/action_paused_until_1")
+    raw = lb_value(data, "action_paused_until_1")
     if raw is None:
         return None
     return decode_paused_until(raw) is not None
