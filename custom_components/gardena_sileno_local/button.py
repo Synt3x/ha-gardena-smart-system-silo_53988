@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GardenaConfigEntry
-from .decode import is_gen1_mower
+from .decode import is_mower
 from .entity import GardenaEntity
 
 
@@ -18,7 +18,7 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     entities: list[ButtonEntity] = []
     for device_id, device in coordinator.data.items():
-        if not is_gen1_mower(device["data"]):
+        if not is_mower(device["data"]):
             continue
         entities += [
             ParkUntilNextSchedule(coordinator, device_id),

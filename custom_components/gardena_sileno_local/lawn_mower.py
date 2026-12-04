@@ -25,7 +25,7 @@ from .const import (
 from .decode import (
     MAX_ZONES,
     ZONE_AUTO,
-    is_gen1_mower,
+    is_mower,
     mower_activity,
     start_zone_distance,
 )
@@ -48,7 +48,7 @@ async def async_setup_entry(
     async_add_entities(
         GardenaMower(coordinator, device_id)
         for device_id, device in coordinator.data.items()
-        if is_gen1_mower(device["data"])
+        if is_mower(device["data"])
     )
     platform = entity_platform.async_get_current_platform()
     platform.async_register_entity_service(

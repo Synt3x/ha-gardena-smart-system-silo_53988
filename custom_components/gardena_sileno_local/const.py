@@ -13,8 +13,5 @@ DEFAULT_DOCK_MODE = DOCK_NEXT_SCHEDULE
 
 # Start zone rules live in decode.py (start_zones).
 
-MODEL_NAMES = {
-    "53988": "smart SILENO city/life (LONA)",
-    "29694": "smart SILENO city/life",
-    "6146": "smart SILENO",
-}
+# The only supported mower (see decode.is_mower).
+MODEL_NAME = "smart SILENO city/life (LONA)"

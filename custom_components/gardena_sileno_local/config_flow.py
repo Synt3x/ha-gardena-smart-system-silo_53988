@@ -48,7 +48,7 @@ from .const import (
     DOCK_NEXT_SCHEDULE,
     DOMAIN,
 )
-from .decode import MAX_ZONES, is_gen1_mower, zone_distance_key, zone_name_key
+from .decode import MAX_ZONES, is_mower, is_unsupported_mower, zone_distance_key, zone_name_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -86,21 +86,26 @@ def clean_password(value: str) -> str:
     return password
 
 
-async def _find_mowers(hass: HomeAssistant, host: str, password: str, port: int) -> list[str]:
-    """Connect once and return the IDs of supported mowers."""
+async def _find_mowers(
+    hass: HomeAssistant, host: str, password: str, port: int
+) -> tuple[list[str], bool]:
+    """Connect once. Return the IDs of supported mowers, and whether another
+    gen-1 SILENO (not supported) was found."""
     client = GardenaLocalClient(async_get_clientsession(hass), host, password, port)
     try:
         await client.connect()
         devices = await client.discover()
     finally:
         await client.shutdown()
-    return sorted(dev_id for dev_id, dev in devices.items() if is_gen1_mower(dev["data"]))
+    mowers = sorted(dev_id for dev_id, dev in devices.items() if is_mower(dev["data"]))
+    other = any(is_unsupported_mower(dev["data"]) for dev in devices.values())
+    return mowers, other
 
 
 async def _check(hass: HomeAssistant, data: Mapping[str, Any]) -> tuple[list[str], str | None]:
     """Connect with host, password and port from data; return (mowers, error key)."""
     try:
-        mowers = await _find_mowers(
+        mowers, other = await _find_mowers(
             hass, data[CONF_HOST], data[CONF_PASSWORD], data.get(CONF_PORT, DEFAULT_PORT)
         )
     except InvalidAuth:
@@ -108,7 +113,9 @@ async def _check(hass: HomeAssistant, data: Mapping[str, Any]) -> tuple[list[str
     except (GardenaLocalError, ValueError):
         # ValueError: not a usable address.
         return [], "cannot_connect"
-    return mowers, (None if mowers else "no_mower")
+    if mowers:
+        return mowers, None
+    return [], ("unsupported_model" if other else "no_mower")
 
 
 class GardenaSilenoConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -232,7 +239,7 @@ class GardenaSilenoConfigFlow(ConfigFlow, domain=DOMAIN):
             password = clean_password(user_input[CONF_PASSWORD])
             _, error = await _check(self.hass, {**entry.data, CONF_PASSWORD: password})
             # The password is right even if the mower isn't reported at the moment.
-            if error not in (None, "no_mower"):
+            if error not in (None, "no_mower", "unsupported_model"):
                 errors["base"] = error
             else:
                 return self.async_update_reload_and_abort(

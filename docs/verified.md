@@ -20,7 +20,7 @@
 | Park until next schedule (default Dock mode) | 🟡 **Not tried on hardware yet.** Payload from the official library |
 | Home Assistant runtime | 🟡 Beta. Version 0.3.1 has run in the owner's Home Assistant since 2026-11-07 with no errors in the log. Newer versions have not run there. 0.5.0 passes its automated tests on Home Assistant 2026.10.4 and 2025.1.4, against a simulated gateway |
 | Turning on the local API from the setup wizard | 🟡 Same calls that worked by hand on real hardware. The wizard itself is only tested against a simulated gateway |
-| Other gen-1 models, two mowers on one gateway | ❌ Never tried on hardware |
+| Other SILENO models | Not supported: setup refuses them |
 | Winter mode | 🟡 Automated tests against a simulated gateway. Not known: what the gateway reports for a mower that has been off for months, or after the gateway itself restarts |
 | LONA bootloader version | 🟡 Shown as the first three bytes (`00 02 01` = 0.2.1). The format is a guess |
 | `settings_report`, `settings_control`, `lona`, `lona_control`, `lona_status`, `data_download` | ❌ Not decoded (see below) |

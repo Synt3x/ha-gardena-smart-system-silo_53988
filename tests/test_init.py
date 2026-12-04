@@ -49,6 +49,15 @@ async def test_gateway_without_mower_retries(hass, gateway, entry):
     assert entry.state is ConfigEntryState.SETUP_RETRY
 
 
+async def test_other_model_is_refused(hass, gateway, entry):
+    """Another gen-1 SILENO (no LONA) gets no entities and a clear reason."""
+    gateway.without_lona()
+    await setup(hass, entry)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert "53988" in entry.reason
+    assert not hass.states.async_all()
+
+
 async def test_reconnects(hass, gateway, entry):
     await setup(hass, entry)
     gateway.go_down()

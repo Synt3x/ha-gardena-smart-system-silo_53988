@@ -43,10 +43,11 @@
     "error": {
       "invalid_auth": "Wrong password. Check the first 8 characters of the ID on the gateway's label. 1 and f are easy to mix up.",
       "cannot_connect": "Nothing answers at that address. Check the IP address, that the gateway has power, and that Home Assistant is on the same network.",
-      "no_mower": "Connected, but the gateway reports no 1st-generation SILENO mower. If the mower is new or the gateway just started, wait a few minutes and try again.",
+      "no_mower": "Connected, but the gateway reports no smart SILENO city/life with LONA (model 53988). If the mower is new or the gateway just started, wait a few minutes and try again.",
       "different_mower": "That gateway reports a different mower than this integration was set up for.",
       "enable_failed": "The gateway didn't accept the change. Try again, or turn on WebSocket support by hand (see the README).",
-      "api_not_started": "The setting was accepted, but the local API doesn't answer yet. Wait a minute and try again."
+      "api_not_started": "The setting was accepted, but the local API doesn't answer yet. Wait a minute and try again.",
+      "unsupported_model": "The gateway reports a 1st-generation SILENO without LONA. This integration only supports the smart SILENO city/life with LONA (model 53988)."
     },
     "abort": {
       "already_configured": "This mower is already set up. The address and password were updated.",
@@ -380,6 +381,9 @@
     },
     "zone_not_set": {
       "message": "Start zone {zone} has no distance yet. Set it under Configure on the integration, or choose Automatic."
+    },
+    "unsupported_model": {
+      "message": "This mower isn't supported: only the smart SILENO city/life with LONA (model 53988) is. Remove this integration."
     }
   }
 }

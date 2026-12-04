@@ -32,9 +32,8 @@ from .decode import (
     decode_version_bytes,
     error_key,
     get_value,
-    has_lona,
     hexdump,
-    is_gen1_mower,
+    is_mower,
     last_contact_ts,
     lb_value,
     local_naive_from_epoch,
@@ -145,7 +144,6 @@ class GardenaSensorDescription(SensorEntityDescription):
     value_fn: Callable[[Data], Any]
     attrs_fn: Callable[[Data], dict[str, Any] | None] = lambda data: None
     requires_online: bool = False
-    lona_only: bool = False
     # Keep showing the last value when the mower stops reporting (position).
     keep_last: bool = False
     # Shown instead of a stale value while the mower is in winter storage.
@@ -263,7 +261,6 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         translation_key="latitude",
         native_unit_of_measurement="°",
         suggested_display_precision=6,
-        lona_only=True,
         keep_last=True,
         value_fn=lambda d: _position_value(d, "latitude"),
     ),
@@ -272,7 +269,6 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         translation_key="longitude",
         native_unit_of_measurement="°",
         suggested_display_precision=6,
-        lona_only=True,
         keep_last=True,
         value_fn=lambda d: _position_value(d, "longitude"),
     ),
@@ -306,7 +302,6 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         translation_key="start_distance",
         device_class=SensorDeviceClass.DISTANCE,
         native_unit_of_measurement=UnitOfLength.METERS,
-        lona_only=True,
         value_fn=lambda d: _start(d, "distance_m"),
     ),
     GardenaSensorDescription(
@@ -314,7 +309,6 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         translation_key="requested_run_time",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
-        lona_only=True,
         value_fn=lambda d: s // 60 if (s := _start(d, "seconds")) is not None else None,
     ),
     # Versions.
@@ -323,21 +317,18 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
             key=key,
             translation_key=key,
             entity_category=EntityCategory.DIAGNOSTIC,
-            lona_only=lona_only,
             value_fn=fn,
         )
-        for key, lona_only, fn in (
-            ("software_version", False, lambda d: get_value(d, "device/0/software_version")),
-            ("mainboard_version", False, lambda d: lb_value(d, "mainboard_version")),
-            ("mmi_version", False, lambda d: lb_value(d, "mmi_version")),
+        for key, fn in (
+            ("software_version", lambda d: get_value(d, "device/0/software_version")),
+            ("mainboard_version", lambda d: lb_value(d, "mainboard_version")),
+            ("mmi_version", lambda d: lb_value(d, "mmi_version")),
             (
                 "lona_version",
-                True,
                 lambda d: decode_version_bytes(lb_value(d, "lona_mcu_fw_version")),
             ),
             (
                 "lona_boot_version",
-                True,
                 lambda d: decode_version_bytes(lb_value(d, "lona_mcu_boot_fw_version")),
             ),
         )
@@ -362,23 +353,20 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
             entity_registry_enabled_default=False,
             device_class=SensorDeviceClass.DURATION if unit else None,
             native_unit_of_measurement=unit,
-            lona_only=lona_only,
             value_fn=fn,
         )
-        for key, unit, lona_only, fn in (
+        for key, unit, fn in (
             (
                 "internal_connection_state",
                 None,
-                False,
                 lambda d: lb_value(d, "internal_connection_state"),
             ),
-            ("utc_offset", None, False, lambda d: get_value(d, "device/0/utc_offset")),
-            ("position_timer", UnitOfTime.SECONDS, False, lambda d: lb_value(d, "position_timer")),
+            ("utc_offset", None, lambda d: get_value(d, "device/0/utc_offset")),
+            ("position_timer", UnitOfTime.SECONDS, lambda d: lb_value(d, "position_timer")),
             # How often the mower reports its position while the timer runs.
             (
                 "position_update_interval",
                 UnitOfTime.MILLISECONDS,
-                True,
                 lambda d: lb_value(d, "position_update_interval"),
             ),
         )
@@ -401,9 +389,8 @@ async def async_setup_entry(
     async_add_entities(
         GardenaSensor(coordinator, device_id, description)
         for device_id, device in coordinator.data.items()
-        if is_gen1_mower(device["data"])
+        if is_mower(device["data"])
         for description in SENSORS
-        if has_lona(device["data"]) or not description.lona_only
     )
 
 

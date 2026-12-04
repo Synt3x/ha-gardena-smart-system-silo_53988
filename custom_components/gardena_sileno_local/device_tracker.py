@@ -1,4 +1,4 @@
-"""GPS position (LONA mowers only)."""
+"""GPS position (LONA)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GardenaConfigEntry
-from .decode import Position, decode_position, has_lona, is_gen1_mower, lb_value
+from .decode import Position, decode_position, is_mower, lb_value
 from .entity import GardenaEntity
 
 
@@ -20,7 +20,7 @@ async def async_setup_entry(
     async_add_entities(
         GardenaPosition(coordinator, device_id)
         for device_id, device in coordinator.data.items()
-        if is_gen1_mower(device["data"]) and has_lona(device["data"])
+        if is_mower(device["data"])
     )
 
 

@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-04 – Only the SILENO city/life with LONA (53988) is supported
+- **Area:** scope
+- **Decision (owner):** The integration supports one mower: the owner's smart SILENO city/life with LONA, model 53988. Code for other gen-1 models (the `mower_timer` start without a distance), separate device names for two mowers on one gateway, the other model names and the gen-2 (`lwm2mserver`) read are removed. Setup refuses another gen-1 SILENO with a message that names the supported model; an existing entry for one retries with that message instead of failing for good, so a 53988 that reports half its state after a power cut isn't locked out.
+- **Decided by Claude:** The mower is recognised by LONA (`lona_control` present), not by the model-number text, since LONA is what the integration needs.
+- **Why:** Only this mower has ever been tested; code for others was untested surface.
+- **Level:** LIVE (public repo; breaking for anyone using another model)
+
 ## 2026-11-24 – Plans live in GitHub issues, not in plan.md
 - **Area:** docs
 - **Decision (owner):** Features, tests and known issues are GitHub issues. `plan.md` is removed; everything in it became issues #1–#18. Older entries below that mention plan.md refer to those. Issue #18 tracks what's left before the beta label is dropped.

@@ -27,7 +27,8 @@ import aiohttp
 
 _LOGGER = logging.getLogger(__name__)
 
-SERVICES = ("lemonbeatd", "lwm2mserver")
+# Gen-1 mowers live in lemonbeatd (gen 2 would be lwm2mserver).
+SERVICES = ("lemonbeatd",)
 DEFAULT_PORT = 8443
 REQUEST_TIMEOUT = 20
 WEB_TIMEOUT = 10

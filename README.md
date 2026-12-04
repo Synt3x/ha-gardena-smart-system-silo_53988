@@ -2,13 +2,13 @@
 
 # GARDENA SILENO local (gen 1) for Home Assistant
 
-See and control a **1st-generation GARDENA smart SILENO** robotic mower from
+See and control a **GARDENA smart SILENO city/life with LONA (model 53988)** from
 Home Assistant. Everything stays in your home: no cloud account, no API keys,
 and updates within a second.
 
 - **Start, dock and status** on Home Assistant's own mower card
 - **Start in a zone**, with your own zone names
-- **Live position on the map** (LONA mowers)
+- **Live position on the map**
 - **Battery, next start, problems, mowing hours** and more
 - **Winter mode**, so a stored mower doesn't show up as a fault
 - In **English and Swedish**
@@ -29,11 +29,11 @@ and updates within a second.
 
 | You need | Details |
 |---|---|
-| A 1st-generation smart SILENO | Tested: **smart SILENO city/life with LONA, model 53988**. Other gen-1 models (such as 29694 and 6146) are accepted but **untested**. 2nd-generation mowers are not supported. |
+| A smart SILENO city/life with LONA | **Model 53988**, the only supported mower. Setup refuses other SILENO models (other 1st-generation models and all 2nd-generation ones). |
 | A GARDENA smart Gateway | Tested: firmware **10.12.2** |
 | Home Assistant 2025.1 or newer | With [HACS](https://hacs.xyz/docs/use/) installed |
 
-Tried it on another model? Please [tell us](https://github.com/Synt3x/ha-gardena-smart-system-silo_53988/issues/new/choose), whether it worked or not.
+Something not working? Please [tell us](https://github.com/Synt3x/ha-gardena-smart-system-silo_53988/issues/new/choose).
 
 ## Install
 

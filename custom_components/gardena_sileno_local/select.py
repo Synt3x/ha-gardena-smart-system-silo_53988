@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import GardenaConfigEntry
-from .decode import ZONE_AUTO, StartZone, is_gen1_mower, start_zones
+from .decode import ZONE_AUTO, StartZone, is_mower, start_zones
 from .entity import GardenaEntity
 
 LABELS = {
@@ -27,7 +27,7 @@ async def async_setup_entry(
     async_add_entities(
         StartZoneSelect(coordinator, device_id)
         for device_id, device in coordinator.data.items()
-        if is_gen1_mower(device["data"])
+        if is_mower(device["data"])
     )
 
 

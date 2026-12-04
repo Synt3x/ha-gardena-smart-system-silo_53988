@@ -1,11 +1,11 @@
 name: It works (or not) on my mower
-description: Help fill in the list of tested mowers
+description: What you've seen work on your SILENO city/life with LONA (53988)
 labels: [tested]
 body:
   - type: input
     id: model
     attributes:
-      label: Mower model and gateway firmware
+      label: Gateway firmware
     validations:
       required: true
   - type: checkboxes

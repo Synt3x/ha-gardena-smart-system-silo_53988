@@ -54,6 +54,10 @@ class FakeGateway:
         self.mowers[MOWER_ID]["lemonbeat"]["0"]["status"] = field
         self.push("lemonbeat/0", {"status": dict(field)})
 
+    def without_lona(self) -> None:
+        """Turn the mower into another gen-1 SILENO (no LONA), which isn't supported."""
+        del self.mowers[MOWER_ID]["lemonbeat"]["0"]["lona_control"]
+
     def go_down(self) -> None:
         self.up = False
         self.client._ws.closed = True

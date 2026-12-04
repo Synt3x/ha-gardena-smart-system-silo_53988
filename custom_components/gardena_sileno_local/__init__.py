@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api import DEFAULT_PORT, CannotConnect, GardenaLocalClient, GardenaLocalError, InvalidAuth
 from .const import DOMAIN
-from .decode import get_value, is_gen1_mower, mower_activity, offline_copy
+from .decode import get_value, is_mower, is_unsupported_mower, mower_activity, offline_copy
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ class GardenaCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         devices = dict(self.client.devices)
         for device_id, saved in self.winter.items():
             current = devices.get(device_id)
-            if current is None or not is_gen1_mower(current["data"]):
+            if current is None or not is_mower(current["data"]):
                 devices[device_id] = saved
             elif not reachable:
                 devices[device_id] = offline_copy(current)
@@ -98,9 +98,7 @@ class GardenaCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
     def _all_stored(self, devices: dict[str, dict[str, Any]]) -> bool:
         """Every mower is in winter mode and offline, so no contact is expected."""
-        mowers = {
-            dev_id: dev["data"] for dev_id, dev in devices.items() if is_gen1_mower(dev["data"])
-        }
+        mowers = {dev_id: dev["data"] for dev_id, dev in devices.items() if is_mower(dev["data"])}
         return bool(mowers) and all(
             dev_id in self.winter and get_value(data, "connection_status/0/online") is False
             for dev_id, data in mowers.items()
@@ -139,7 +137,7 @@ class GardenaCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         """
         for device_id in list(self.winter):
             device = self.client.devices.get(device_id)
-            if device is None or not is_gen1_mower(device["data"]):
+            if device is None or not is_mower(device["data"]):
                 continue
             data = device["data"]
             if get_value(data, "connection_status/0/online") is False:
@@ -207,9 +205,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: GardenaConfigEntry) -> b
         coordinator.async_gateway_lost()
     else:
         coordinator.async_devices_changed()
-    if not any(is_gen1_mower(device["data"]) for device in coordinator.data.values()):
-        # Right after a power cut the gateway answers before it knows the mower.
+    devices = [device["data"] for device in coordinator.data.values()]
+    if not any(is_mower(data) for data in devices):
         await client.shutdown()
+        # Retry rather than fail for good, in case it's the supported mower
+        # still reporting half its state after a power cut.
+        if any(is_unsupported_mower(data) for data in devices):
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN, translation_key="unsupported_model"
+            )
+        # Right after a power cut the gateway answers before it knows the mower.
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mower_yet")
     entry.async_on_unload(client.add_listener(coordinator.async_devices_changed))
     entry.runtime_data = coordinator

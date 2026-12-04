@@ -1,4 +1,4 @@
-"""Decoders for GARDENA gen-1 (Lemonbeat) mower values.
+"""Decoders for the GARDENA smart SILENO city/life with LONA (53988, gen 1).
 
 Pure functions without Home Assistant imports, so they can be tested alone.
 
@@ -448,21 +448,19 @@ _TIMED_RUN_STATUSES = {4, 15}  # leaving_station, mowing_manual
 def timed_run_end_ts(data: dict[str, Any]) -> int | None:
     """Unix seconds when the current timed start ends, or None.
 
-    The start command (mower_timer_with_distance on LONA, otherwise
-    mower_timer) holds the duration; its report timestamp is when it was sent.
+    The start command (mower_timer_with_distance) holds the duration; its
+    report timestamp is when it was sent.
     Only meaningful while the mower is on such a run.
     """
     if lb_value(data, "status") not in _TIMED_RUN_STATUSES:
         return None
     field = get_field(data, f"{LEMONBEAT}/mower_timer_with_distance")
     raw = field_value(field)
-    if isinstance(raw, (bytes, bytearray)) and len(raw) == 6:
-        seconds = int.from_bytes(raw[2:6], "big")
-    else:
-        field = get_field(data, f"{LEMONBEAT}/mower_timer")
-        seconds = field_value(field)
-    ts = field.get("ts") if field else None
-    if not isinstance(seconds, int) or seconds <= 0 or not isinstance(ts, int):
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) != 6:
+        return None
+    seconds = int.from_bytes(raw[2:6], "big")
+    ts = field.get("ts")
+    if seconds <= 0 or not isinstance(ts, int):
         return None
     return ts + seconds
 
@@ -530,11 +528,21 @@ def offline_copy(device: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def is_gen1_mower(data: dict[str, Any]) -> bool:
+def _is_gen1_mower(data: dict[str, Any]) -> bool:
     return get_field(data, f"{LEMONBEAT}/status") is not None and (
         get_value(data, "device/0/device_type") == "Robotics Lawnmower"
     )
 
 
-def has_lona(data: dict[str, Any]) -> bool:
-    return get_field(data, f"{LEMONBEAT}/lona_control") is not None
+def is_mower(data: dict[str, Any]) -> bool:
+    """The supported mower: a gen-1 SILENO with LONA, i.e. city/life 53988.
+
+    Told apart by LONA rather than the model number text, because LONA is what
+    the integration needs (start distance, position, zones).
+    """
+    return _is_gen1_mower(data) and get_field(data, f"{LEMONBEAT}/lona_control") is not None
+
+
+def is_unsupported_mower(data: dict[str, Any]) -> bool:
+    """Another gen-1 SILENO (no LONA): found, but not supported."""
+    return _is_gen1_mower(data) and not is_mower(data)

@@ -10,14 +10,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import GardenaCoordinator
 from .api import CannotConnect, GardenaLocalError
-from .const import DOMAIN, MODEL_NAMES
+from .const import DOMAIN, MODEL_NAME
 from .decode import (
     LEMONBEAT,
     PARK_INDEFINITELY,
     encode_start_mowing,
     get_value,
-    has_lona,
-    is_gen1_mower,
     lb_value,
     opaque_payload,
 )
@@ -38,21 +36,13 @@ class GardenaEntity(CoordinatorEntity[GardenaCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_id)},
             manufacturer="GARDENA",
-            name=self._device_name(),
-            model=MODEL_NAMES.get(str(model_number), f"Mower {model_number}"),
+            name="GARDENA SILENO",
+            model=MODEL_NAME,
             model_id=str(model_number) if model_number else None,
             serial_number=get_value(data, "device/0/serial_number"),
             sw_version=get_value(data, "device/0/firmware_version"),
             hw_version=get_value(data, "device/0/hardware_version"),
         )
-
-    def _device_name(self) -> str:
-        """Tell mowers on the same gateway apart by the end of the serial number."""
-        mowers = sum(is_gen1_mower(dev["data"]) for dev in self.coordinator.data.values())
-        serial = get_value(self.device_data, "device/0/serial_number")
-        if mowers < 2 or not serial:
-            return "GARDENA SILENO"
-        return f"GARDENA SILENO {str(serial)[-4:]}"
 
     @property
     def device_data(self) -> dict[str, Any]:
@@ -106,13 +96,10 @@ class GardenaEntity(CoordinatorEntity[GardenaCoordinator]):
 
     async def mower_start(self, seconds: int, meters_from_station: int = 0) -> None:
         """seconds = 0 means park until the next scheduled start."""
-        if has_lona(self.device_data):
-            await self.write_lemonbeat(
-                "mower_timer_with_distance",
-                opaque_payload(encode_start_mowing(seconds, meters_from_station)),
-            )
-        else:
-            await self.write_lemonbeat("mower_timer", {"vi": seconds})
+        await self.write_lemonbeat(
+            "mower_timer_with_distance",
+            opaque_payload(encode_start_mowing(seconds, meters_from_station)),
+        )
 
     async def mower_park_until_next_schedule(self) -> None:
         await self.mower_start(0, 0)

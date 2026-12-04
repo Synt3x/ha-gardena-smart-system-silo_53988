@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import GardenaConfigEntry
-from .decode import has_lona, is_gen1_mower, mower_activity
+from .decode import is_mower, mower_activity
 from .entity import GardenaEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,11 +34,9 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     entities: list[SwitchEntity] = []
     for device_id, device in coordinator.data.items():
-        if not is_gen1_mower(device["data"]):
+        if not is_mower(device["data"]):
             continue
-        entities.append(WinterMode(coordinator, device_id))
-        if has_lona(device["data"]):
-            entities.append(ContinuousPosition(coordinator, device_id))
+        entities += [WinterMode(coordinator, device_id), ContinuousPosition(coordinator, device_id)]
     async_add_entities(entities)
 
 

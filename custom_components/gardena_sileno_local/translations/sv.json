@@ -43,10 +43,11 @@
     "error": {
       "invalid_auth": "Fel lösenord. Kontrollera de första 8 tecknen i ID:t på gatewayens etikett. 1 och f är lätta att förväxla.",
       "cannot_connect": "Inget svarar på den adressen. Kontrollera IP-adressen, att gatewayen har ström och att Home Assistant är på samma nätverk.",
-      "no_mower": "Ansluten, men gatewayen rapporterar ingen SILENO av första generationen. Om klipparen är ny eller gatewayen nyss startade: vänta några minuter och försök igen.",
+      "no_mower": "Ansluten, men gatewayen rapporterar ingen smart SILENO city/life med LONA (modell 53988). Om klipparen är ny eller gatewayen nyss startade: vänta några minuter och försök igen.",
       "different_mower": "Den gatewayen rapporterar en annan klippare än den här integrationen sattes upp för.",
       "enable_failed": "Gatewayen godtog inte ändringen. Försök igen, eller slå på WebSocket-stöd för hand (se README).",
-      "api_not_started": "Inställningen togs emot, men det lokala API:t svarar inte än. Vänta en minut och försök igen."
+      "api_not_started": "Inställningen togs emot, men det lokala API:t svarar inte än. Vänta en minut och försök igen.",
+      "unsupported_model": "Gatewayen rapporterar en SILENO av första generationen utan LONA. Den här integrationen stöder bara smart SILENO city/life med LONA (modell 53988)."
     },
     "abort": {
       "already_configured": "Den här klipparen är redan konfigurerad. Adress och lösenord uppdaterades.",
@@ -380,6 +381,9 @@
     },
     "zone_not_set": {
       "message": "Startzon {zone} har inget avstånd än. Ange det under Konfigurera på integrationen, eller välj Automatiskt."
+    },
+    "unsupported_model": {
+      "message": "Den här klipparen stöds inte: bara smart SILENO city/life med LONA (modell 53988) gör det. Ta bort integrationen."
     }
   }
 }

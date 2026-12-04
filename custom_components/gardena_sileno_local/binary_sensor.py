@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import GardenaConfigEntry
-from .decode import decode_paused_until, get_value, is_gen1_mower, lb_value, mower_status
+from .decode import decode_paused_until, get_value, is_mower, lb_value, mower_status
 from .entity import GardenaEntity
 
 Data = dict[str, Any]
@@ -87,7 +87,7 @@ async def async_setup_entry(
     async_add_entities(
         GardenaBinarySensor(coordinator, device_id, description)
         for device_id, device in coordinator.data.items()
-        if is_gen1_mower(device["data"])
+        if is_mower(device["data"])
         for description in BINARY_SENSORS
     )
 

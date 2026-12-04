@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-import copy
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.exceptions import ServiceValidationError
-
-from .const import MOWER_ID
 
 MOWER = "lawn_mower.gardena_sileno"
 STATUS = "sensor.gardena_sileno_status"
@@ -186,22 +183,6 @@ async def test_turned_on_during_the_last_run(hass, gateway, entry):
     gateway.set_status(4)
     await hass.async_block_till_done()
     assert states(hass, WINTER) == ["off"]
-
-
-async def test_second_mower_still_warns(hass, gateway, entry):
-    """One mower in storage doesn't hide that the other one lost contact."""
-    second = copy.deepcopy(gateway.mowers[MOWER_ID])
-    second["device"]["0"]["serial_number"]["vs"] = "99998888"
-    gateway.mowers["fedcba9876543210"] = second
-    await setup(hass, entry)
-    await winter(hass, True, "switch.gardena_sileno_5678_winter_mode")
-    assert states(hass, "switch.gardena_sileno_8888_winter_mode") == ["off"]
-    gateway.go_down()
-    await settle(hass, tried_again(gateway))
-    assert states(hass, "lawn_mower.gardena_sileno_5678", "lawn_mower.gardena_sileno_8888") == [
-        "docked",
-        STATE_UNAVAILABLE,
-    ]
 
 
 async def test_storage_removed_with_entry(hass, gateway, entry, hass_storage):

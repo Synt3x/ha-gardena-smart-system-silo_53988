@@ -95,6 +95,11 @@ async def test_no_mower(hass, gateway):
     assert (await start(hass, INPUT))["errors"] == {"base": "no_mower"}
 
 
+async def test_other_model_is_refused(hass, gateway):
+    gateway.without_lona()
+    assert (await start(hass, INPUT))["errors"] == {"base": "unsupported_model"}
+
+
 async def test_nothing_at_the_address(hass, gateway):
     gateway.up = False
     assert (await start(hass, INPUT))["errors"] == {"base": "cannot_connect"}

@@ -10,7 +10,7 @@ Shown by default:
 | Lawn mower | Start = mow for the configured time from the selected start zone. Dock = your chosen park mode. |
 | Start zone | **Automatic** (default, same as the app's *According to starting points*) or zone 1–4, shown as e.g. `Framsida (45 m)`. A zone without a distance shows *not set*. Remembered across restarts. |
 | Mowing ends | During a timed start (app or Home Assistant): when the run ends, shown as e.g. "in 42 minutes". *Unknown* otherwise. |
-| Start distance / Requested run time | LONA only. The last start command, from the app or Home Assistant: metres along the guide wire (0 = automatic) and minutes. *Unknown* after a park. |
+| Start distance / Requested run time | The last start command, from the app or Home Assistant: metres along the guide wire (0 = automatic) and minutes. *Unknown* after a park. |
 | Battery | %. Unavailable while the gateway can't reach the mower. |
 | Status | e.g. *Parked by user*, *Leaving charging station*, *Mowing (manual)*, *Searching for charging station*. Raw code in attribute `code`. |
 | Problem | On only while there's an active error, or while the mower is *Disabled, manual start needed* (the app's wording; it won't move until you start it). Attribute `error_codes` holds the mower's current error codes (`[0]` = none). |
@@ -21,10 +21,10 @@ Shown by default:
 | Cutting time | Lifetime hours of the blade motor. |
 | Collisions | Lifetime counter. Wraps at 65 535. |
 | Park until next schedule / Park until further notice | Buttons |
-| Position | LONA only. A marker on the map, updated about every 3 seconds while the mower is out (see *Continuous position reporting*). |
-| Continuous position reporting | LONA only, on by default. The mower itself reports its position only while leaving the station and stops when it starts mowing. This switch keeps reporting on whenever the mower is away from the station. At the station it's left off: the position doesn't change there. |
+| Position | A marker on the map, updated about every 3 seconds while the mower is out (see *Continuous position reporting*). |
+| Continuous position reporting | On by default. The mower itself reports its position only while leaving the station and stops when it starts mowing. This switch keeps reporting on whenever the mower is away from the station. At the station it's left off: the position doesn't change there. |
 | Winter mode | Off by default. Turn it on when you put the mower away. See [Winter mode](../README.md#winter-mode). |
-| Latitude / Longitude | LONA only. The same position as numbers (6 decimals). Keeps the last known value while parked. |
+| Latitude / Longitude | The same position as numbers (6 decimals). Keeps the last known value while parked. |
 
 Diagnostic (under the device's *Diagnostic* section):
 **Last contact** (when the mower last reported anything), last recorded error
