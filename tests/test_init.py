@@ -10,6 +10,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -18,7 +19,7 @@ from custom_components.gardena_sileno_local.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
-from .const import MOWER_ID
+from .const import MOWER_ID, vo
 from .test_winter import BATTERY, MOWER, settle, setup, states, tried_again
 
 
@@ -176,3 +177,79 @@ async def test_only_the_entrys_own_mower(hass, gateway, entry):
     gateway.mowers["fedcba9876543210"] = copy.deepcopy(gateway.mowers[MOWER_ID])
     await setup(hass, entry)
     assert [s.entity_id for s in hass.states.async_all("lawn_mower")] == [MOWER]
+
+
+async def test_texts_follow_the_language(hass, gateway, entry):
+    """Start zone labels and schedule weekdays come from the translation files."""
+    hass.config.language = "sv"
+    schedule = bytes([1, 0x7E, 7, 46, 0xE9, 0x01, 0])  # Mon-Sat 07:46 for 8 h 9 min
+    gateway.mowers[MOWER_ID]["lemonbeat"]["0"]["schedule_config"] = vo(schedule)
+    await setup(hass, entry)
+    registry = er.async_get(hass)
+
+    def state(platform, key):
+        entity_id = registry.async_get_entity_id(
+            platform, "gardena_sileno_local", f"{MOWER_ID}_{key}"
+        )
+        return hass.states.get(entity_id)
+
+    assert state("select", "start_zone").attributes["options"] == [
+        "Automatiskt",
+        "Zon 1 (3 m)",
+        "Zon 2 (45 m)",
+        "Zon 3 (0 m)",
+        "Zon 4 (ej inställd)",
+    ]
+    assert state("sensor", "schedule").state == "mån tis ons tor fre lör 07:46, 8 h 9 min"
+
+
+async def test_upgrade_removes_entities_dropped_in_0_4_0(hass, gateway, entry):
+    """The owner upgrades from 0.3.1, so this runs on the real install."""
+    registry = er.async_get(hass)
+    old = registry.async_get_or_create(
+        "sensor", "gardena_sileno_local", f"{MOWER_ID}_start_delay", config_entry=entry
+    )
+    await setup(hass, entry)
+    assert registry.async_get(old.entity_id) is None
+    assert registry.async_get_entity_id("lawn_mower", "gardena_sileno_local", f"{MOWER_ID}_mower")
+
+
+async def test_password_changed_while_away_asks_again(hass, gateway, entry):
+    await setup(hass, entry)
+    gateway.go_down()
+    await settle(hass, tried_again(gateway))
+    gateway.password, gateway.up = "00000000", True
+    await settle(hass, lambda: hass.config_entries.flow.async_progress())
+    flows = hass.config_entries.flow.async_progress()
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+
+
+async def test_mowing_ends_and_schedule_paused(hass, gateway, entry):
+    sent_at = int(dt_util.utcnow().timestamp()) - 60
+    mower = gateway.mowers[MOWER_ID]["lemonbeat"]["0"]
+    mower["status"] = {"ts": sent_at, "vi": 15}  # mowing (manual)
+    mower["mower_timer_with_distance"] = {
+        "ts": sent_at,
+        "vo": base64.b64encode(bytes.fromhex("002d00000e10")).decode(),  # 45 m, 1 h
+    }
+    mower["action_paused_until_1"] = vo(bytes.fromhex("f8070c1f1600"))  # until further notice
+    await setup(hass, entry)
+    ends = dt_util.parse_datetime(hass.states.get("sensor.gardena_sileno_mowing_ends").state)
+    assert ends == dt_util.utc_from_timestamp(sent_at + 3600)
+    assert hass.states.get("binary_sensor.gardena_sileno_schedule_paused").state == "on"
+    gateway.set_status(3)  # charging: the run is over
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.gardena_sileno_mowing_ends").state == "unknown"
+
+
+async def test_continuous_position_off_sends_nothing(hass, gateway, entry):
+    await setup(hass, entry)
+    await hass.services.async_call(
+        "switch",
+        "turn_off",
+        {"entity_id": "switch.gardena_sileno_continuous_position_reporting"},
+        blocking=True,
+    )
+    gateway.set_status(4)  # leaving the station
+    await hass.async_block_till_done()
+    assert not gateway.writes

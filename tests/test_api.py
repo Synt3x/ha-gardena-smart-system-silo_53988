@@ -207,3 +207,39 @@ async def test_error_without_request_id(server, session, monkeypatch, caplog):
     await server.socket.close()
     await client.wait_closed()
     await client.shutdown()
+
+
+def test_pushed_overwrite_and_delete():
+    """overwrite replaces the object at the path; delete removes it; update merges."""
+    client = api.GardenaLocalClient(None, "127.0.0.1", PASSWORD)
+    client.devices = {
+        MOWER_ID: {
+            "service": "lemonbeatd",
+            "data": {"lemonbeat": {"0": {"status": {"vi": 3}, "battery_level": {"vi": 80}}}},
+        }
+    }
+    changes = []
+    client.add_listener(lambda: changes.append(1))
+
+    def push(op, path, payload=None):
+        message = {"op": op, "entity": {"device": MOWER_ID, "path": path}}
+        if payload is not None:
+            message["payload"] = payload
+        client._handle(json.dumps([message]))
+
+    data = client.devices[MOWER_ID]["data"]
+    push("update", "lemonbeat/0", {"status": {"vi": 15}})
+    assert data["lemonbeat"]["0"] == {"status": {"vi": 15}, "battery_level": {"vi": 80}}
+    push("overwrite", "lemonbeat/0", {"status": {"vi": 2}})
+    assert data["lemonbeat"]["0"] == {"status": {"vi": 2}}
+    push("delete", "lemonbeat/0/status")
+    assert data["lemonbeat"]["0"] == {}
+    push(
+        "update",
+        "lemonbeat/0",
+        {"status": {"vi": 4}},
+    )
+    push("update", "other_device_path", {"x": 1})  # same device, new object: merged
+    assert data["other_device_path"] == {"x": 1}
+    client._handle(json.dumps([{"op": "update", "entity": {"device": "unknown"}, "payload": {}}]))
+    assert len(changes) == 5  # the unknown device changed nothing

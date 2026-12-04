@@ -85,15 +85,6 @@ def _paused_attrs(data: Data) -> dict[str, Any]:
     return {"indefinitely": bool(paused and paused.indefinitely)}
 
 
-def _schedule(data: Data) -> str | None:
-    entries = decode_schedule(lb_value(data, "schedule_config"))
-    if entries is None:
-        return None
-    if not entries:
-        return "none"
-    return "; ".join(entry.summary() for entry in entries)[:255]
-
-
 def _schedule_attrs(data: Data) -> dict[str, Any]:
     entries = decode_schedule(lb_value(data, "schedule_config")) or []
     return {"entries": [asdict(entry) for entry in entries]}
@@ -212,12 +203,6 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=_paused_until,
         attrs_fn=_paused_attrs,
-    ),
-    GardenaSensorDescription(
-        key="schedule",
-        translation_key="schedule",
-        value_fn=_schedule,
-        attrs_fn=_schedule_attrs,
     ),
     GardenaSensorDescription(
         key="lawn_coverage",
@@ -381,11 +366,25 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
 )
 
 
+# Its state is text built from translated weekday names: see ScheduleSensor.
+SCHEDULE = GardenaSensorDescription(
+    key="schedule",
+    translation_key="schedule",
+    value_fn=lambda d: decode_schedule(lb_value(d, "schedule_config")),
+    attrs_fn=_schedule_attrs,
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: GardenaConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(GardenaSensor(coordinator, description) for description in SENSORS)
+    async_add_entities(
+        [
+            *(GardenaSensor(coordinator, description) for description in SENSORS),
+            ScheduleSensor(coordinator, SCHEDULE),
+        ]
+    )
 
 
 class GardenaSensor(GardenaEntity, SensorEntity):
@@ -419,3 +418,24 @@ class GardenaSensor(GardenaEntity, SensorEntity):
         if self._winter_override:
             return None
         return self.entity_description.attrs_fn(self.device_data)
+
+
+class ScheduleSensor(GardenaSensor):
+    """The schedule as text, with weekdays in Home Assistant's language."""
+
+    @property
+    def native_value(self) -> str | None:
+        entries = self.entity_description.value_fn(self.device_data)
+        if entries is None:
+            return None
+        texts = self.coordinator.texts
+
+        def text(key: str, default: str) -> str:
+            return texts.get(f"sensor.schedule.state.{key}", default)
+
+        if not entries:
+            return text("none", "None")
+        names = {day: text(day.lower(), day) for entry in entries for day in entry.weekdays}
+        names["no_days"] = text("no_days", "no days")
+        # A sensor state holds at most 255 characters.
+        return "; ".join(entry.summary(names) for entry in entries)[:255]

@@ -239,7 +239,18 @@
         "name": "Paused until"
       },
       "schedule": {
-        "name": "Schedule"
+        "name": "Schedule",
+        "state": {
+          "mon": "Mon",
+          "tue": "Tue",
+          "wed": "Wed",
+          "thu": "Thu",
+          "fri": "Fri",
+          "sat": "Sat",
+          "sun": "Sun",
+          "none": "None",
+          "no_days": "no days"
+        }
       },
       "lawn_coverage": {
         "name": "Lawn coverage areas"
@@ -345,7 +356,12 @@
     },
     "select": {
       "start_zone": {
-        "name": "Start zone"
+        "name": "Start zone",
+        "state": {
+          "automatic": "Automatic",
+          "zone": "Zone",
+          "not_set": "not set"
+        }
       }
     },
     "switch": {

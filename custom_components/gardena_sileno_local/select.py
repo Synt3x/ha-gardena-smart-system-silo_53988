@@ -13,12 +13,6 @@ from . import GardenaConfigEntry
 from .decode import ZONE_AUTO, StartZone, start_zones
 from .entity import GardenaEntity
 
-LABELS = {
-    "sv": ("Automatiskt", "Zon {n}"),
-    "en": ("Automatic", "Zone {n}"),
-}
-NOT_SET = {"sv": "ej inställd", "en": "not set"}
-
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: GardenaConfigEntry, async_add_entities: AddEntitiesCallback
@@ -56,17 +50,18 @@ class StartZoneSelect(GardenaEntity, SelectEntity, RestoreEntity):
         Labels must still be unique, since the UI selects by label: two zones
         with the same name and distance get their zone number added.
         """
-        language = self.hass.config.language[:2]
-        automatic, generic = LABELS.get(language, LABELS["en"])
-        not_set = NOT_SET.get(language, NOT_SET["en"])
+        texts = self.coordinator.texts
+        zone_word = texts.get("select.start_zone.state.zone", "Zone")
+        not_set = texts.get("select.start_zone.state.not_set", "not set")
         zones: dict[int, StartZone | None] = {ZONE_AUTO: None}
-        labels = {ZONE_AUTO: automatic}
+        labels = {ZONE_AUTO: texts.get("select.start_zone.state.automatic", "Automatic")}
         for zone in start_zones(self.device_data, self.coordinator.config_entry.options):
-            name = zone.name or generic.format(n=zone.number)
+            generic = f"{zone_word} {zone.number}"
+            name = zone.name or generic
             detail = not_set if zone.distance_m is None else f"{zone.distance_m} m"
             label = f"{name} ({detail})"
             if label in labels.values():
-                label = f"{name} ({generic.format(n=zone.number)}, {detail})"
+                label = f"{name} ({generic}, {detail})"
             zones[zone.number] = zone
             labels[zone.number] = label
         self._zones, self._labels = zones, labels

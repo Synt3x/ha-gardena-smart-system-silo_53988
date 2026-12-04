@@ -268,8 +268,13 @@ class ScheduleEntry:
     duration_minutes: int
     action: int
 
-    def summary(self) -> str:
-        days = " ".join(self.weekdays) if self.weekdays else "no days"
+    def summary(self, names: Mapping[str, str] | None = None) -> str:
+        """E.g. "Mon Tue 07:46, 8 h 9 min". names: "Mon" -> the text to show."""
+        names = names or {}
+        if self.weekdays:
+            days = " ".join(names.get(day, day) for day in self.weekdays)
+        else:
+            days = names.get("no_days", "no days")
         hours, minutes = divmod(self.duration_minutes, 60)
         return f"{days} {self.start}, {hours} h {minutes} min"
 

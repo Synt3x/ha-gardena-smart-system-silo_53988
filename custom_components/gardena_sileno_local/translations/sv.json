@@ -239,7 +239,18 @@
         "name": "Pausad till"
       },
       "schedule": {
-        "name": "Schema"
+        "name": "Schema",
+        "state": {
+          "mon": "mån",
+          "tue": "tis",
+          "wed": "ons",
+          "thu": "tor",
+          "fri": "fre",
+          "sat": "lör",
+          "sun": "sön",
+          "none": "Inget",
+          "no_days": "inga dagar"
+        }
       },
       "lawn_coverage": {
         "name": "Områden (Lawn coverage)"
@@ -345,7 +356,12 @@
     },
     "select": {
       "start_zone": {
-        "name": "Startzon"
+        "name": "Startzon",
+        "state": {
+          "automatic": "Automatiskt",
+          "zone": "Zon",
+          "not_set": "ej inställd"
+        }
       }
     },
     "switch": {

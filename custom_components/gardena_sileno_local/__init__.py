@@ -14,6 +14,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import (
@@ -92,9 +93,19 @@ class GardenaCoordinator(DataUpdateCoordinator[dict[str, Any] | None]):
         # gateway is unplugged.
         self.winter: dict[str, Any] | None = None
         self.started_offline = False
+        # Texts built in code (start zone labels, schedule weekdays), in Home
+        # Assistant's language: "select.start_zone.state.automatic" -> "Automatic".
+        self.texts: dict[str, str] = {}
         self._winter_store = _winter_store(hass, entry)
         # Whether the mower was out at the last update; None = not seen yet.
         self._was_out: bool | None = None
+
+    async def async_load_texts(self) -> None:
+        prefix = f"component.{DOMAIN}.entity."
+        flat = await async_get_translations(
+            self.hass, self.hass.config.language, "entity", {DOMAIN}
+        )
+        self.texts = {k.removeprefix(prefix): v for k, v in flat.items() if k.startswith(prefix)}
 
     async def async_load_winter(self) -> None:
         # On disk: {device id: device}, the format since 0.5.0.
@@ -200,6 +211,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GardenaConfigEntry) -> b
         entry.data.get(CONF_PORT, DEFAULT_PORT),
     )
     coordinator = GardenaCoordinator(hass, entry, client)
+    await coordinator.async_load_texts()
     await coordinator.async_load_winter()
     try:
         await client.connect()
