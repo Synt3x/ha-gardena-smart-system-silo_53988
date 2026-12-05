@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (beta)
 
 **New**
 - **Charging** sensor: on while the mower charges.
