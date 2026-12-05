@@ -26,10 +26,16 @@ Assistant, straight through your GARDENA smart Gateway.
 
 ## Contents
 
-[Requirements](#requirements) · [Install](#install) · [What you get](#what-you-get) ·
-[Settings](#settings) · [Zones](#zones) · [Winter mode](#winter-mode) ·
-[Troubleshooting](#troubleshooting) · [Security](#security-and-privacy) ·
-[More](#more)
+- [Requirements](#requirements)
+- [Install](#install)
+- [What you get](#what-you-get)
+- [Settings](#settings)
+- [Zones](#zones)
+- [Winter mode](#winter-mode)
+- [Troubleshooting](#troubleshooting)
+- [Security and privacy](#security-and-privacy)
+- [More](#more)
+- [Sources and credits](#sources-and-credits)
 
 ## Requirements
 
