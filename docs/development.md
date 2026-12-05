@@ -35,11 +35,22 @@ Features, hardware tests and known problems are
 
 ## Releasing
 
-1. Set the version in `manifest.json` and update `CHANGELOG.md`.
-2. Update [decisions.md](decisions.md) and [verified.md](verified.md).
-3. Wait for GitHub Actions to pass.
-4. Create a GitHub release with the tag `v<version>`. Mark it as a pre-release
-   while this is a beta.
+Every push to `main` is released automatically once *Validate* passes
+(`.github/workflows/release.yml`, using `.github/release.py`):
+
+- **Version:** the patch number goes up (0.7.0 → 0.7.1). For a minor or major
+  version, set it in `manifest.json` yourself in the push; an untagged version
+  there is used as it is.
+- **Changelog:** write changes under `## Unreleased` in `CHANGELOG.md`. The
+  release renames that section to the version and uses it as the release notes.
+  Left empty, the commit titles are used instead.
+- The workflow commits `release: <version>` to `main`, tags `v<version>` and
+  publishes a normal GitHub release (not a pre-release, which HACS hides), so
+  HACS shows the version. A push that fails *Validate* isn't released.
+- **Pull before your next push:** the release commit lands on `main` after yours.
+
+Keep [decisions.md](decisions.md) and [verified.md](verified.md) up to date in
+the same push as the change they describe.
 
 Texts live in `strings.json`, with the same content in `translations/en.json`
 (English is the only language); a test checks they match. Texts the

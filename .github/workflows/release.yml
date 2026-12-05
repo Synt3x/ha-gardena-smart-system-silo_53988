@@ -1,0 +1,64 @@
+name: Release
+
+# Every push to main that passes Validate becomes a GitHub release, so HACS
+# shows a version number and offers it as an update. See docs/development.md.
+
+on:
+  workflow_run:
+    workflows: [Validate]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+# One release at a time, in push order.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only after a push passed every check: not the weekly run, not a failure.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Skip if main has moved on
+        id: current
+        env:
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$TESTED" ]; then
+            echo "main has newer commits; their run makes the release."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Version and changelog
+        id: prepare
+        if: steps.current.outputs.skip != 'true'
+        run: echo "version=$(python3 .github/release.py "$RUNNER_TEMP/notes.md")" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with this workflow's token don't start other workflows,
+      # so the release commit doesn't run Validate or this workflow again.
+      - name: Commit, tag and publish
+        if: steps.current.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git commit -am "release: $VERSION"
+          fi
+          git tag -a "v$VERSION" -m "$VERSION (beta)"
+          git push origin HEAD:main "v$VERSION"
+          gh release create "v$VERSION" --title "$VERSION (beta)" \
+            --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest

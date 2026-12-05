@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-05 – Every push to main is a release
+- **Area:** operations
+- **Decision (owner):** Every push to `main` that passes CI becomes a versioned GitHub release, so HACS shows the version instead of a commit hash.
+- **Decided by Claude:** A workflow runs after *Validate* passes: patch bump unless `manifest.json` already has an untagged version (for minor or major bumps), the changelog's *Unreleased* section becomes the release notes (commit titles if it's empty), a `release:` commit, a `v<version>` tag and a normal release. Not pre-releases: HACS hides them unless each user turns on beta versions; the beta warning stays in the README and the release title.
+- **Why:** HACS showed commit hashes because the only release was a pre-release, and offered a README edit as an "update".
+- **Level:** LIVE (public repo)
+
 ## 2026-12-04 – Only the SILENO city/life with LONA (53988) is supported
 - **Area:** scope
 - **Decision (owner):** The integration supports one mower: the owner's smart SILENO city/life with LONA, model 53988. Code for other gen-1 models (the `mower_timer` start without a distance), separate device names for two mowers on one gateway, the other model names and the gen-2 (`lwm2mserver`) read are removed. Setup refuses another gen-1 SILENO with a message that names the supported model; an existing entry for one retries with that message instead of failing for good, so a 53988 that reports half its state after a power cut isn't locked out.
