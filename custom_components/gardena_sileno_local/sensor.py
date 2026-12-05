@@ -243,6 +243,9 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
     GardenaSensorDescription(
         key="latitude",
         translation_key="latitude",
+        # The Position marker shows the same; each of these writes a row every 3 s.
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         native_unit_of_measurement="°",
         suggested_display_precision=6,
         keep_last=True,
@@ -251,6 +254,9 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
     GardenaSensorDescription(
         key="longitude",
         translation_key="longitude",
+        # The Position marker shows the same; each of these writes a row every 3 s.
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         native_unit_of_measurement="°",
         suggested_display_precision=6,
         keep_last=True,
@@ -301,18 +307,22 @@ SENSORS: tuple[GardenaSensorDescription, ...] = (
             key=key,
             translation_key=key,
             entity_category=EntityCategory.DIAGNOSTIC,
+            entity_registry_enabled_default=enabled,
             value_fn=fn,
         )
-        for key, fn in (
-            ("software_version", lambda d: get_value(d, "device/0/software_version")),
-            ("mainboard_version", lambda d: lb_value(d, "mainboard_version")),
-            ("mmi_version", lambda d: lb_value(d, "mmi_version")),
+        # Static values; the rarely needed ones are off by default.
+        for key, enabled, fn in (
+            ("software_version", True, lambda d: get_value(d, "device/0/software_version")),
+            ("mainboard_version", False, lambda d: lb_value(d, "mainboard_version")),
+            ("mmi_version", False, lambda d: lb_value(d, "mmi_version")),
             (
                 "lona_version",
+                True,
                 lambda d: decode_version_bytes(lb_value(d, "lona_mcu_fw_version")),
             ),
             (
                 "lona_boot_version",
+                False,
                 lambda d: decode_version_bytes(lb_value(d, "lona_mcu_boot_fw_version")),
             ),
         )

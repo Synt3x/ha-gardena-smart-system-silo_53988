@@ -24,6 +24,9 @@ class GardenaPosition(GardenaEntity, TrackerEntity):
     """Only updates while position reporting runs (see switch.py)."""
 
     _attr_translation_key = "position"
+    # Home Assistant makes integration trackers diagnostic, which hides them from
+    # auto-generated dashboards. The mower's position is the point of LONA.
+    _attr_entity_category = None
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "position")

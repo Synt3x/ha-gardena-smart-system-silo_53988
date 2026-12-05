@@ -334,6 +334,9 @@
           }
         }
       },
+      "charging": {
+        "name": "Charging"
+      },
       "schedule_paused": {
         "name": "Schedule paused"
       }

@@ -93,6 +93,12 @@
       }
     },
     "binary_sensor": {
+      "charging": {
+        "default": "mdi:battery",
+        "state": {
+          "on": "mdi:battery-charging"
+        }
+      },
       "schedule_paused": {
         "default": "mdi:calendar-check",
         "state": {

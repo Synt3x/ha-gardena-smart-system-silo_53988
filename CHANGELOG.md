@@ -2,10 +2,20 @@
 
 ## Unreleased
 
+**New**
+- **Charging** sensor: on while the mower charges.
+- Diagnostics show the integration version and the main values already decoded
+  (status, last error, battery, last contact), next to the raw state.
+
 **Removed**
 - Swedish. The integration is in English only.
 
 **Changed**
+- **Position** is shown on dashboards. Home Assistant marks integration trackers as
+  diagnostic, which hid the mower's map marker.
+- On new installs, *Latitude* / *Longitude* (the same as *Position*) and the
+  mainboard, display and LONA bootloader versions are disabled by default.
+  Existing installs keep theirs as they are.
 - The *Schedule* sensor shows *None* instead of `none` when there is no schedule.
 - Start zone labels (*Automatic*, *Zone 1*, *not set*) come from the translation
   files instead of being written into the code.

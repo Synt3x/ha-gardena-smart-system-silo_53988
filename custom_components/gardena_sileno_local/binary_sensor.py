@@ -39,6 +39,12 @@ def _problem_attrs(data: Data) -> dict[str, Any] | None:
     return {"error_codes": codes} if isinstance(codes, list) else None
 
 
+def _charging(data: Data) -> bool | None:
+    """Status 3 is the only charging status; None while the status is unknown."""
+    status = mower_status(data)
+    return None if status is None else status.state == "charging"
+
+
 def _schedule_paused(data: Data) -> bool | None:
     raw = lb_value(data, "action_paused_until_1")
     if raw is None:
@@ -64,6 +70,14 @@ BINARY_SENSORS: tuple[GardenaBinaryDescription, ...] = (
         off_in_winter=True,
         value_fn=_problem,
         attrs_fn=_problem_attrs,
+    ),
+    GardenaBinaryDescription(
+        key="charging",
+        translation_key="charging",
+        device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
+        requires_online=True,
+        off_in_winter=True,
+        value_fn=_charging,
     ),
     GardenaBinaryDescription(
         key="schedule_paused",

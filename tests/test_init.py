@@ -252,3 +252,44 @@ async def test_continuous_position_off_sends_nothing(hass, gateway, entry):
     gateway.set_status(4)  # leaving the station
     await hass.async_block_till_done()
     assert not gateway.writes
+
+
+async def test_entity_defaults(hass, gateway, entry):
+    """Position is on the dashboard; duplicates and static versions are off by default."""
+    await setup(hass, entry)
+    registry = er.async_get(hass)
+
+    def reg(platform, key):
+        entity_id = registry.async_get_entity_id(
+            platform, "gardena_sileno_local", f"{MOWER_ID}_{key}"
+        )
+        return registry.async_get(entity_id)
+
+    assert reg("device_tracker", "position").entity_category is None
+    assert reg("device_tracker", "position").disabled_by is None
+    for key in ("latitude", "longitude", "mainboard_version", "mmi_version", "lona_boot_version"):
+        assert reg("sensor", key).disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
+    for key in ("software_version", "lona_version"):
+        assert reg("sensor", key).disabled_by is None, key
+
+
+async def test_charging(hass, gateway, entry):
+    await setup(hass, entry)
+    charging = "binary_sensor.gardena_sileno_charging"
+    assert hass.states.get(charging).state == "off"  # parked by user
+    gateway.set_status(3)
+    await hass.async_block_till_done()
+    assert hass.states.get(charging).state == "on"
+    gateway.set_online(False)
+    await hass.async_block_till_done()
+    assert hass.states.get(charging).state == STATE_UNAVAILABLE
+
+
+async def test_diagnostics_are_readable(hass, gateway, entry):
+    await setup(hass, entry)
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["integration_version"]
+    assert report["decoded"]["status"] == "parked_by_user"
+    assert report["decoded"]["last_error"] == "trapped"
+    assert report["decoded"]["battery"] == 77
+    assert report["mower"]["device"]["0"]["serial_number"] == "**REDACTED**"
