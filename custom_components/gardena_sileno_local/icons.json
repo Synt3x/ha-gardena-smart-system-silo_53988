@@ -111,7 +111,7 @@
         "default": "mdi:home-clock-outline"
       },
       "park_until_further_notice": {
-        "default": "mdi:home-lock-outline"
+        "default": "mdi:home-lock"
       },
       "refresh": {
         "default": "mdi:refresh"
@@ -150,7 +150,7 @@
       "service": "mdi:home-clock-outline"
     },
     "park_until_further_notice": {
-      "service": "mdi:home-lock-outline"
+      "service": "mdi:home-lock"
     }
   }
 }
