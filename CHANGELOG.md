@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 (beta)
+
+- docs: README contents as a plain list, one link per section
+
 ## 0.7.1 (beta)
 
 - fix: Park until further notice icon (mdi:home-lock-outline doesn't exist)
