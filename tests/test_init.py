@@ -181,7 +181,6 @@ async def test_only_the_entrys_own_mower(hass, gateway, entry):
 
 async def test_texts_follow_the_language(hass, gateway, entry):
     """Start zone labels and schedule weekdays come from the translation files."""
-    hass.config.language = "sv"
     schedule = bytes([1, 0x7E, 7, 46, 0xE9, 0x01, 0])  # Mon-Sat 07:46 for 8 h 9 min
     gateway.mowers[MOWER_ID]["lemonbeat"]["0"]["schedule_config"] = vo(schedule)
     await setup(hass, entry)
@@ -194,13 +193,13 @@ async def test_texts_follow_the_language(hass, gateway, entry):
         return hass.states.get(entity_id)
 
     assert state("select", "start_zone").attributes["options"] == [
-        "Automatiskt",
-        "Zon 1 (3 m)",
-        "Zon 2 (45 m)",
-        "Zon 3 (0 m)",
-        "Zon 4 (ej inställd)",
+        "Automatic",
+        "Zone 1 (3 m)",
+        "Zone 2 (45 m)",
+        "Zone 3 (0 m)",
+        "Zone 4 (not set)",
     ]
-    assert state("sensor", "schedule").state == "mån tis ons tor fre lör 07:46, 8 h 9 min"
+    assert state("sensor", "schedule").state == "Mon Tue Wed Thu Fri Sat 07:46, 8 h 9 min"
 
 
 async def test_upgrade_removes_entities_dropped_in_0_4_0(hass, gateway, entry):

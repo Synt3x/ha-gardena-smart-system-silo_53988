@@ -41,7 +41,7 @@ Features, hardware tests and known problems are
 4. Create a GitHub release with the tag `v<version>`. Mark it as a pre-release
    while this is a beta.
 
-Texts live in `strings.json`, with the same content in `translations/en.json`.
-Every key must also be in `translations/sv.json`; a test checks it. Texts the
+Texts live in `strings.json`, with the same content in `translations/en.json`
+(English is the only language); a test checks they match. Texts the
 code puts together itself (start zone labels, schedule weekdays) live there too,
 under the entity's `state`, and are loaded at setup.

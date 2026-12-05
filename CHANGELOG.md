@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+**Removed**
+- Swedish. The integration is in English only.
+
 **Changed**
-- The *Schedule* sensor shows weekdays in Home Assistant's language (Swedish:
-  `mån tis …`). With no schedule it shows *None* (Swedish *Inget*) instead of `none`.
+- The *Schedule* sensor shows *None* instead of `none` when there is no schedule.
 - Start zone labels (*Automatic*, *Zone 1*, *not set*) come from the translation
   files instead of being written into the code.
 

@@ -16,7 +16,7 @@ Shown by default:
 | Problem | On only while there's an active error, or while the mower is *Disabled, manual start needed* (the app's wording; it won't move until you start it). Attribute `error_codes` holds the mower's current error codes (`[0]` = none). |
 | Schedule paused | On while the mower is parked until further notice or until a date. |
 | Next start | *Unknown* when no automatic start is planned. Attribute `source`. |
-| Schedule | e.g. `Mon Tue Wed Thu Fri Sat 07:46, 8 h 9 min`, with weekdays in Home Assistant's language (`mån tis …` in Swedish). Entries in attributes. |
+| Schedule | e.g. `Mon Tue Wed Thu Fri Sat 07:46, 8 h 9 min`. Entries in attributes. |
 | Lawn coverage areas | Number of enabled areas. Distance, share and guide per area in attributes. |
 | Cutting time | Lifetime hours of the blade motor. |
 | Collisions | Lifetime counter. Wraps at 65 535. |

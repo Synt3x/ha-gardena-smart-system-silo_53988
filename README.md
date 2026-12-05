@@ -11,7 +11,6 @@ and updates within a second.
 - **Live position on the map**
 - **Battery, next start, problems, mowing hours** and more
 - **Winter mode**, so a stored mower doesn't show up as a fault
-- In **English and Swedish**
 
 > [!WARNING]
 > **This is a beta, for a machine with blades.** Stay near the mower the first

@@ -1,10 +1,8 @@
-"""Texts are complete in every language."""
+"""Texts match strings.json and the code."""
 
 import json
 import re
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).parent.parent / "custom_components" / "gardena_sileno_local"
 
@@ -21,14 +19,6 @@ def flat(node, path=""):
 
 def test_english_matches_strings():
     assert load("translations/en.json") == load("strings.json")
-
-
-@pytest.mark.parametrize("language", ["sv"])
-def test_complete(language):
-    strings, translated = flat(load("strings.json")), flat(load(f"translations/{language}.json"))
-    assert strings.keys() == translated.keys()
-    for key, text in strings.items():
-        assert set(re.findall(r"{\w+}", text)) == set(re.findall(r"{\w+}", translated[key])), key
 
 
 def test_exceptions_exist():
